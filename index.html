@@ -44,6 +44,6 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#888;font-size:11px
 <script>
 const teams=[["Atlanta Hawks","ATL"],["Boston Celtics","BOS"],["Chicago Bulls","CHI"],["Cleveland Cavaliers","CLE"],["Dallas Mavericks","DAL"],["Denver Nuggets","DEN"],["Golden State Warriors","GSW"],["Houston Rockets","HOU"],["Indiana Pacers","IND"],["Los Angeles Lakers","LAL"],["Miami Heat","MIA"],["Minnesota Timberwolves","MIN"],["New York Knicks","NYK"],["Orlando Magic","ORL"],["Philadelphia 76ers","PHI"],["Phoenix Suns","PHX"]];
 const list=document.getElementById("team-list");
-teams.forEach(([name,abbr])=>{const el=document.createElement("div");el.className="team";const mark=document.createElement("span");mark.className="abbr";mark.textContent=abbr;const label=document.createElement("span");label.textContent=name;el.append(mark,label);list.append(el)});
+teams.forEach(([name,abbr])=>{const el=document.createElement("a");el.className="team";el.href="team.html?team="+encodeURIComponent(name);el.style.color="inherit";el.style.textDecoration="none";const mark=document.createElement("span");mark.className="abbr";mark.textContent=abbr;const label=document.createElement("span");label.textContent=name;el.append(mark,label);list.append(el)});
 </script>
 </body></html>
