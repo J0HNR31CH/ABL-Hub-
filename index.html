@@ -6,44 +6,187 @@
 <meta name="theme-color" content="#050505">
 <title>ABL | Apex Basketball League</title>
 <style>
-:root{color-scheme:dark;--bg:#050505;--panel:#111;--line:#292929;--muted:#999;--accent:#f28b32}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:#f5f5f5;font:15px/1.5 Arial,sans-serif}
-.wrap{width:min(1180px,calc(100% - 30px));margin:auto}.top{height:4px;background:var(--accent)}
-header{position:sticky;top:0;z-index:5;background:#080808;border-bottom:1px solid var(--line)}
-.head{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:18px}
-.logo{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:1.4px;font-size:13px}.logo img{width:52px;height:52px;object-fit:contain;display:block}
-nav{display:flex;gap:20px;overflow:auto;white-space:nowrap}nav a{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#bbb;text-decoration:none}
-nav a:hover{color:var(--accent)}
-.scorebar{background:#0b0b0b;border-bottom:1px solid var(--line);padding:16px 0}
-.kicker{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-weight:bold}
-h1{font-size:clamp(38px,8vw,76px);line-height:.95;letter-spacing:-3px;text-transform:uppercase;margin:14px 0}
-h1 span{color:var(--accent)}h2{font-size:21px;text-transform:uppercase;margin:5px 0 15px}
-.hero{padding:45px 0;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 80% 15%,#222,transparent 45%)}
-p{color:#aaa;max-width:600px}.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}.chip{border:1px solid #383838;padding:6px 10px;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#bbb}
-main{padding:30px 0 60px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);padding:17px;margin-bottom:15px}
-.panel h3{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 14px}
-.empty{color:var(--muted);font-size:13px;padding:16px 0}.teams{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-.team{border:1px solid var(--line);background:var(--panel);padding:13px 10px;min-height:68px;display:flex;align-items:center;gap:9px;font-size:12px;font-weight:bold}
-.team-logo{width:42px;height:42px;display:grid;place-items:center;flex-shrink:0;background:#fff;border-radius:8px;overflow:hidden}.team-logo img{width:100%;height:100%;object-fit:contain}.team-logo .fallback{display:none;font-size:9px;color:#111;font-weight:bold}
-.note{border-left:3px solid var(--accent);padding:11px 13px;background:#101010;color:#aaa;font-size:12px;margin-top:12px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{padding:15px;background:var(--panel);border:1px solid var(--line)}.stat strong{display:block;font-size:20px}.stat span{font-size:11px;color:var(--muted)}
-footer{border-top:1px solid var(--line);padding:20px 0;color:#888;font-size:11px}
-@media(max-width:760px){.teams{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.head{align-items:flex-start;flex-direction:column;padding:10px 0}.head nav{width:100%;padding-bottom:5px}.stats{grid-template-columns:1fr}.hero{padding:34px 0}.logo img{width:46px;height:46px}}
+:root{color-scheme:dark;--bg:#050505;--surface:#101010;--surface2:#171717;--line:#282828;--muted:#a5a5a5;--white:#f5f5f5;--accent:#e5e5e5;--blue:#092f84;--red:#9b101d}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#050505;color:var(--white);font:15px/1.45 Arial,Helvetica,sans-serif}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1280px,calc(100% - 30px));margin:auto}
+.site-header{background:#050505;border-bottom:1px solid #202020;position:sticky;top:0;z-index:20}
+.header-inner{min-height:76px;display:flex;align-items:center;gap:22px}
+.brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.brand img{width:48px;height:48px;object-fit:contain}
+.brand strong{font-size:22px;letter-spacing:1.4px;font-weight:900}
+.menu-mark{width:31px;height:28px;display:flex;flex-direction:column;justify-content:center;gap:5px;flex-shrink:0}
+.menu-mark span{height:3px;background:#eee;width:100%;display:block;border-radius:2px}
+.main-nav{display:flex;align-items:center;gap:25px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.main-nav::-webkit-scrollbar{display:none}
+.main-nav a{font-size:13px;font-weight:700;color:#ddd}
+.main-nav a:hover{color:#fff}
+.header-spacer{flex:1}
+.sign-in{font-size:12px;font-weight:700;border:1px solid #444;padding:9px 13px;border-radius:3px;white-space:nowrap}
+.score-section{background:#090909;padding:15px 0 18px;border-bottom:1px solid #1d1d1d}
+.score-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}
+.eyebrow{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#aaa;font-weight:800}
+.score-head a{font-size:11px;color:#ccc;font-weight:700}
+.score-track{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:thin}
+.score-card{min-width:245px;max-width:300px;flex:0 0 27%;background:#f0f0f0;color:#151515;border-radius:6px;overflow:hidden;scroll-snap-align:start}
+.score-date{background:#d9d9d9;padding:9px 12px;text-align:center;font-size:11px;font-weight:800;letter-spacing:1px}
+.score-date span{display:block;font-size:9px;color:#555;font-weight:600;margin-top:2px}
+.score-card-main{padding:12px 14px;min-height:100px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.score-status{font-size:10px;font-weight:900;color:#555;letter-spacing:1px}
+.score-team{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700;gap:10px}
+.score-team small{font-size:11px;color:#666;font-weight:600}
+.score-team b{font-size:17px}
+.score-footer{border-top:1px solid #d3d3d3;padding:7px 12px;text-align:center;font-size:10px;font-weight:800;color:#333}
+.score-empty{min-width:280px;max-width:360px;flex:0 0 32%;background:#171717;color:#eee;border:1px solid #333;border-radius:6px;padding:18px;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;gap:7px}
+.score-empty strong{font-size:12px;letter-spacing:1px}
+.score-empty span{font-size:12px;color:#aaa}
+.promo-wrap{padding:23px 0;background:#080808}
+.promo{min-height:116px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 24px;overflow:hidden;position:relative;border:1px solid #303030;background:linear-gradient(110deg,#071c4e 0%,#123e9b 38%,#791522 70%,#170707 100%)}
+.promo:before,.promo:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.22);border-radius:50%;width:320px;height:320px;right:13%;top:-110px;pointer-events:none}
+.promo:after{width:220px;height:220px;right:18%;top:-60px}
+.promo-copy{position:relative;z-index:1}
+.promo-copy span{font-size:10px;letter-spacing:2px;font-weight:900;color:#ddd}
+.promo-copy h2{font-size:clamp(20px,4vw,34px);line-height:1.05;margin:8px 0 0;font-weight:900;text-transform:uppercase}
+.promo img{width:86px;height:86px;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 4px 9px #000)}
+.promo-link{position:relative;z-index:1;display:inline-block;background:#f1f1f1;color:#111;padding:11px 17px;border-radius:22px;font-size:10px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.feature{background:#050505;padding:0 0 30px}
+.feature-card{min-height:400px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 70% 35%,#242424 0%,#101010 38%,#050505 75%);display:flex;align-items:center;border-bottom:1px solid #242424}
+.feature-art{position:absolute;right:5%;top:50%;transform:translateY(-50%);width:min(37vw,390px);height:min(37vw,390px);object-fit:contain;opacity:.88;filter:drop-shadow(0 18px 28px #000)}
+.feature-copy{position:relative;z-index:2;width:min(720px,72%);padding:55px 0}
+.feature-copy .eyebrow{color:#bbb}
+.feature-copy h1{font-size:clamp(38px,7vw,76px);line-height:.94;letter-spacing:-2px;text-transform:uppercase;margin:16px 0}
+.feature-copy h1 span{color:#aaa}
+.feature-copy p{color:#bbb;font-size:16px;max-width:560px}
+.actions{display:flex;gap:11px;flex-wrap:wrap;margin-top:26px}
+.btn{display:inline-block;border:2px solid #eee;border-radius:30px;padding:13px 24px;font-weight:900;font-size:12px;letter-spacing:1px}
+.btn.primary{background:#f2f2f2;color:#111}
+.section{padding:30px 0 42px;border-bottom:1px solid #202020}
+.section-title{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:17px}
+.section-title h2{font-size:22px;text-transform:uppercase;margin:5px 0 0}
+.section-title a{font-size:11px;font-weight:800;color:#ccc}
+.teams{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.team{background:#101010;border:1px solid #292929;min-height:83px;display:flex;align-items:center;gap:11px;padding:13px;transition:border-color .15s,background .15s}
+.team:hover{border-color:#777;background:#171717}
+.team-logo{width:48px;height:48px;display:grid;place-items:center;flex-shrink:0;background:#fff;border-radius:7px;overflow:hidden}
+.team-logo img{width:100%;height:100%;object-fit:contain}
+.team-logo .fallback{display:none;color:#111;font-size:10px;font-weight:900}
+.team-name{font-size:12px;font-weight:800;line-height:1.25}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.panel{background:#101010;border:1px solid #292929;padding:19px;min-height:142px}
+.panel h3{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 12px}
+.empty{color:#aaa;font-size:13px;padding:13px 0}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:#101010;border:1px solid #292929;padding:17px}
+.stat strong{display:block;font-size:22px}.stat span{font-size:11px;color:#aaa}
+footer{border-top:1px solid #242424;padding:22px 0;color:#858585;font-size:11px;background:#050505}
+@media(max-width:760px){
+ .wrap{width:calc(100% - 24px)}
+ .header-inner{min-height:65px;gap:13px;flex-wrap:wrap;padding:8px 0}
+ .brand img{width:43px;height:43px}.brand strong{font-size:17px}
+ .menu-mark{width:25px}
+ .main-nav{order:3;width:100%;gap:22px;padding:3px 0 8px}
+ .main-nav a{font-size:11px}
+ .sign-in{margin-left:auto}
+ .score-card{min-width:225px;flex-basis:74%}
+ .score-empty{min-width:260px;flex-basis:82%}
+ .promo{min-height:104px;padding:15px 14px}
+ .promo img{width:65px;height:65px}
+ .promo-link{padding:10px 12px;font-size:9px}
+ .feature-card{min-height:380px;align-items:flex-end}
+ .feature-art{width:245px;height:245px;right:-22px;top:16px;transform:none;opacity:.42}
+ .feature-copy{width:100%;padding:130px 0 35px}
+ .feature-copy h1{font-size:clamp(39px,12vw,58px);max-width:600px}
+ .feature-copy p{font-size:14px;max-width:490px}
+ .teams{grid-template-columns:repeat(2,1fr);gap:8px}
+ .team{padding:10px;min-height:72px;gap:8px}
+ .team-logo{width:40px;height:40px}
+ .team-name{font-size:11px}
+ .info-grid{grid-template-columns:1fr}
+ .stat-grid{grid-template-columns:1fr}
+ .section{padding:25px 0 32px}
+}
 </style>
 </head>
 <body>
-<div class="top"></div>
-<header><div class="wrap head"><div class="logo"><img src="abl-logo.webp" alt="Apex Basketball League logo"><span>APEX BASKETBALL LEAGUE</span></div><nav><a href="#scores">Scores</a><a href="standings.html">Standings</a><a href="schedule.html">Schedule</a><a href="teams.html">Teams</a><a href="stats.html">Stats</a></nav></div></header>
-<section class="scorebar" id="scores"><div class="wrap"><div class="kicker">Around the league</div><h2>Latest scores &amp; results</h2><div class="empty">No approved game results have been entered yet.</div></div></section>
-<section class="hero"><div class="wrap"><div class="kicker">The next era of competition</div><h1>Built for the <span>game.</span></h1><p>The official home of the Apex Basketball League. Follow results, team records, schedules and player statistics as the league takes shape.</p><div class="chips"><span class="chip">16 franchises</span><span class="chip">2 conferences</span><span class="chip">6 divisions</span><span class="chip">Commissioner-led</span></div></div></section>
+<header class="site-header">
+ <div class="wrap header-inner">
+  <div class="menu-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+  <a class="brand" href="index.html"><img src="abl-logo.webp" alt="ABL logo"><strong>ABL</strong></a>
+  <nav class="main-nav" aria-label="Main navigation">
+   <a href="#scores">Scores</a><a href="schedule.html">Schedule</a><a href="standings.html">Standings</a><a href="teams.html">Teams</a><a href="stats.html">Stats</a>
+  </nav>
+  <span class="header-spacer"></span>
+  <a class="sign-in" href="teams.html">LEAGUE HUB</a>
+ </div>
+</header>
+
+<section class="score-section" id="scores">
+ <div class="wrap">
+  <div class="score-head"><span class="eyebrow">ABL scoreboard</span><a href="schedule.html">FULL SCHEDULE →</a></div>
+  <div class="score-track">
+   <div class="score-empty"><strong>NO GAMES POSTED</strong><span>Official ABL scores will appear here after games are recorded and approved.</span></div>
+   <div class="score-empty"><strong>UPCOMING GAMES</strong><span>The league schedule has not been published yet.</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="promo-wrap">
+ <div class="wrap">
+  <div class="promo">
+   <div class="promo-copy"><span>WELCOME TO THE APEX BASKETBALL LEAGUE</span><h2>16 franchises. One league.</h2></div>
+   <img src="abl-logo.webp" alt="Apex Basketball League shield">
+   <a class="promo-link" href="teams.html">EXPLORE TEAMS</a>
+  </div>
+ </div>
+</section>
+
+<section class="feature">
+ <div class="wrap">
+  <div class="feature-card">
+   <img class="feature-art" src="abl-logo.webp" alt="ABL league emblem">
+   <div class="feature-copy">
+    <div class="eyebrow">THE OFFICIAL ABL HOME</div>
+    <h1>BUILT FOR THE <span>GAME.</span></h1>
+    <p>Follow the franchises, check official results, explore standings and track player performance across the Apex Basketball League.</p>
+    <div class="actions"><a class="btn primary" href="teams.html">VIEW TEAMS</a><a class="btn" href="standings.html">STANDINGS</a></div>
+   </div>
+  </div>
+ </div>
+</section>
+
 <main class="wrap">
-<div class="grid"><section class="panel" id="standings"><h3>League standings</h3><div class="empty">Standings will appear after official game results are approved.</div></section><section class="panel" id="schedule"><h3>Upcoming schedule</h3><div class="empty">No fixtures have been published yet.</div></section></div>
-<section id="teams"><div class="kicker">The franchises</div><h2>ABL teams</h2><div class="teams" id="team-list"></div><div class="note">Conference and division assignments are not published yet. Team placement will be added after alignment is confirmed.</div></section>
-<section id="stats" style="margin-top:34px"><div class="kicker">League leaders</div><h2>Player statistics</h2><div class="stats"><div class="stat"><strong>—</strong><span>Points per game</span></div><div class="stat"><strong>—</strong><span>Rebounds per game</span></div><div class="stat"><strong>—</strong><span>Assists per game</span></div></div><div class="note">Player leaders will appear after official rosters and game statistics are added. No statistics are estimated.</div></section>
-</main><footer><div class="wrap">© APEX BASKETBALL LEAGUE · OFFICIAL LEAGUE INFORMATION</div></footer>
+ <section class="section" id="teams">
+  <div class="section-title"><div><div class="eyebrow">The franchises</div><h2>ABL teams</h2></div><a href="teams.html">ALL 16 TEAMS →</a></div>
+  <div class="teams" id="team-list"></div>
+ </section>
+ <section class="section">
+  <div class="info-grid">
+   <div class="panel" id="standings"><h3>League standings</h3><div class="empty">Standings will update after official game results are approved.</div><a href="standings.html" style="font-size:11px;font-weight:800">VIEW STANDINGS →</a></div>
+   <div class="panel" id="schedule"><h3>Upcoming schedule</h3><div class="empty">No fixtures have been published yet.</div><a href="schedule.html" style="font-size:11px;font-weight:800">VIEW SCHEDULE →</a></div>
+  </div>
+ </section>
+ <section class="section" id="stats">
+  <div class="section-title"><div><div class="eyebrow">League leaders</div><h2>Player statistics</h2></div><a href="stats.html">ALL STATS →</a></div>
+  <div class="stat-grid"><div class="stat"><strong>—</strong><span>Points per game</span></div><div class="stat"><strong>—</strong><span>Rebounds per game</span></div><div class="stat"><strong>—</strong><span>Assists per game</span></div></div>
+ </section>
+</main>
+<footer><div class="wrap">© APEX BASKETBALL LEAGUE · OFFICIAL LEAGUE INFORMATION</div></footer>
+
 <script>
 const teams=[["Atlanta Hawks","ATL","atl"],["Boston Celtics","BOS","bos"],["Chicago Bulls","CHI","chi"],["Cleveland Cavaliers","CLE","cle"],["Dallas Mavericks","DAL","dal"],["Denver Nuggets","DEN","den"],["Golden State Warriors","GSW","gs"],["Houston Rockets","HOU","hou"],["Indiana Pacers","IND","ind"],["Los Angeles Lakers","LAL","lal"],["Miami Heat","MIA","mia"],["Minnesota Timberwolves","MIN","min"],["New York Knicks","NYK","ny"],["Orlando Magic","ORL","orl"],["Philadelphia 76ers","PHI","phi"],["Phoenix Suns","PHX","phx"]];
 const list=document.getElementById("team-list");
-teams.forEach(([name,abbr,code])=>{const el=document.createElement("a");el.className="team";el.href="team.html?team="+encodeURIComponent(name);el.style.color="inherit";el.style.textDecoration="none";const mark=document.createElement("span");mark.className="team-logo";const img=document.createElement("img");img.src="https://a.espncdn.com/i/teamlogos/nba/500/"+code+".png";img.alt=name+" logo";img.loading="lazy";const fallback=document.createElement("span");fallback.className="fallback";fallback.textContent=abbr;img.onerror=()=>{img.style.display="none";fallback.style.display="grid"};mark.append(img,fallback);const label=document.createElement("span");label.textContent=name;el.append(mark,label);list.append(el)});
+teams.forEach(([name,abbr,code])=>{
+ const link=document.createElement("a");link.className="team";link.href="team.html?team="+encodeURIComponent(name);
+ const mark=document.createElement("span");mark.className="team-logo";
+ const img=document.createElement("img");img.src="https://a.espncdn.com/i/teamlogos/nba/500/"+code+".png";img.alt=name+" logo";img.loading="lazy";
+ const fallback=document.createElement("span");fallback.className="fallback";fallback.textContent=abbr;
+ img.onerror=()=>{img.style.display="none";fallback.style.display="grid"};
+ mark.append(img,fallback);
+ const label=document.createElement("span");label.className="team-name";label.textContent=name;
+ link.append(mark,label);list.append(link);
+});
 </script>
-</body></html>
+</body>
+</html>
