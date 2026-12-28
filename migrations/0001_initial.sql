@@ -177,3 +177,21 @@ INSERT OR IGNORE INTO teams (id,name,abbr,logo_code) VALUES
 ('orlando-magic','Orlando Magic','ORL','orl'),
 ('philadelphia-76ers','Philadelphia 76ers','PHI','phi'),
 ('phoenix-suns','Phoenix Suns','PHX','phx');
+
+
+CREATE TABLE IF NOT EXISTS commissioner_auth (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  password_salt TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  iterations INTEGER NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS commissioner_sessions (
+  token_hash TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_commissioner_sessions_expiry
+ON commissioner_sessions(expires_at);
