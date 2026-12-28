@@ -447,8 +447,52 @@
     });
   }
 
+  function initPublicPlayerSearch() {
+    if (location.pathname.toLowerCase().endsWith("/commissioner.html")) return;
+    const nav = document.querySelector("header nav, .main-nav");
+    if (!nav || document.getElementById("ablPlayerSearch")) return;
+    const host = document.createElement("div");
+    host.id = "ablPlayerSearch";
+    host.className = "abl-player-search";
+    host.innerHTML = '<label class="abl-search-label" for="ablPlayerQuery">SEARCH PLAYERS</label><input id="ablPlayerQuery" type="search" placeholder="Search player name…" autocomplete="off" maxlength="80"><div id="ablPlayerResults" class="abl-player-results" hidden></div>';
+    nav.insertAdjacentElement("afterend",host);
+    const style = document.createElement("style");
+    style.textContent = '#ablPlayerSearch{position:relative;display:flex;align-items:center;gap:8px;margin:8px 0 8px auto;max-width:330px;z-index:30}#ablPlayerSearch .abl-search-label{font-size:9px;letter-spacing:1px;color:#aaa;font-weight:800;white-space:nowrap}#ablPlayerQuery{width:190px;min-width:0;background:#111;border:1px solid #383838;color:#fff;padding:10px 11px;border-radius:3px;font:12px Arial,sans-serif}#ablPlayerQuery:focus{outline:1px solid #f28b32;border-color:#f28b32}#ablPlayerResults{position:absolute;top:calc(100% + 6px);right:0;width:min(340px,90vw);max-height:360px;overflow:auto;background:#111;border:1px solid #393939;box-shadow:0 12px 28px #000b}#ablPlayerResults[hidden]{display:none}.abl-player-result{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid #292929;color:#fff;text-decoration:none}.abl-player-result:hover{background:#202020}.abl-player-result img,.abl-player-result .fallback{width:38px;height:38px;flex:0 0 38px;object-fit:cover;border-radius:3px;background:#222}.abl-player-result .fallback{display:grid;place-items:center;font-weight:900;color:#aaa}.abl-player-result small{display:block;color:#999;font-size:10px;margin-top:3px}.abl-player-empty{padding:12px;color:#aaa;font-size:12px}@media(max-width:700px){#ablPlayerSearch{order:4;width:100%;max-width:none;margin:4px 0 10px}#ablPlayerQuery{width:100%;flex:1}#ablPlayerResults{left:0;right:auto;width:100%}}';
+    document.head.appendChild(style);
+    const input = host.querySelector("#ablPlayerQuery");
+    const results = host.querySelector("#ablPlayerResults");
+    let timer = null, request = 0;
+    input.addEventListener("input",()=>{
+      clearTimeout(timer);
+      const query = input.value.trim();
+      if (query.length < 2) { results.hidden=true; results.innerHTML=""; return; }
+      timer = setTimeout(async()=>{
+        const current = ++request;
+        results.hidden=false;
+        results.innerHTML='<div class="abl-player-empty">Searching…</div>';
+        try {
+          const data = await api("/api/public/players?q="+encodeURIComponent(query));
+          if (current !== request) return;
+          const players = data.players || [];
+          results.innerHTML = players.length ? players.map(player=>
+            '<a class="abl-player-result" href="team.html?team='+encodeURIComponent(player.team_name)+'#roster">'+
+            (player.image_data ? '<img src="'+esc(player.image_data)+'" alt="" loading="lazy">' :
+              '<span class="fallback">'+esc((player.display_name||"?").slice(0,1).toUpperCase())+'</span>')+
+            '<span><b>'+esc(player.display_name)+'</b><small>'+esc(player.team_name)+' · '+esc(player.position||"Position not set")+
+            (player.jersey_number!==null && player.jersey_number!=="" ? ' · #'+esc(player.jersey_number) : '')+'</small></span></a>'
+          ).join("") : '<div class="abl-player-empty">No matching players found.</div>';
+        } catch(error) {
+          if(current===request) results.innerHTML='<div class="abl-player-empty">Search unavailable. Please try again.</div>';
+        }
+      },220);
+    });
+    document.addEventListener("click",event=>{if(!host.contains(event.target))results.hidden=true;});
+    input.addEventListener("focus",()=>{if(results.innerHTML)results.hidden=false;});
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     const path = location.pathname.toLowerCase();
+    initPublicPlayerSearch();
     if (path.endsWith("/index.html") || path === "/") loadHome();
     if (path.endsWith("/standings.html")) loadStandings();
     if (path.endsWith("/schedule.html")) loadSchedule();
