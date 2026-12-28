@@ -361,7 +361,7 @@ function findSeasonDay(root, games) {
   const season = root?.season || {};
   const direct = firstNumber(season, ["currentDay", "gameDay", "day", "scheduleDay", "currentGameDay"]);
   if (direct !== null && direct >= 0) return Math.floor(direct);
-  return games.reduce((max, game) => Math.max(max, game.day), 0);
+  return games.filter((game) => game.status === "final").reduce((max, game) => Math.max(max, game.day), 0);
 }
 
 export async function parseHoopLandUpload(bytes, filename) {
@@ -438,7 +438,7 @@ export async function parseHoopLandUpload(bytes, filename) {
   }
 
   for (const game of games) {
-    if (game.day > day) throw new Error("A game record is newer than the season day detected in the save. Nothing was published.");
+    if (game.status === "final" && game.day > day) throw new Error("A completed game is newer than the season day detected in the save. Nothing was published.");
     if (game.status === "scheduled" && game.day < 1) throw new Error("A scheduled game has no valid game day.");
   }
 
