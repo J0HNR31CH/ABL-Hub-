@@ -9,6 +9,7 @@
     "run_worker_first": [
       "/commissioner.html",
       "/commissioner-login",
+      "/commissioner-logout",
       "/api/commissioner",
       "/api/commissioner/*"
     ]
