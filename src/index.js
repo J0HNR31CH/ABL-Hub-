@@ -1,4 +1,5 @@
 import { parseHoopLandUpload } from "./hoopland.js";
+import { STATIC_PAGES } from "./static-pages.js";
 
 const COOKIE_NAME = "__Host-abl_commissioner";
 const SESSION_SECONDS = 8 * 60 * 60;
@@ -525,6 +526,21 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
+    if (request.method === "GET" && path === "/abl-data.js") {
+      return new Response(STATIC_PAGES.ablDataJs,{
+        status:200,
+        headers:responseHeaders({"Content-Type":"application/javascript; charset=utf-8","Cache-Control":"no-store"})
+      });
+    }
+
+    if (request.method === "GET" && path === "/team.html") {
+      return new Response(STATIC_PAGES.teamHtml,{
+        status:200,
+        headers:responseHeaders({"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"})
+      });
+    }
+
+
     if (path === "/commissioner-login") {
       if (request.method === "GET") return loginPage();
       if (request.method !== "POST") return new Response("Method not allowed",{status:405});
@@ -577,11 +593,10 @@ export default {
     if (path === "/commissioner.html") {
       const authenticated = await verifySession(cookieValue(request,COOKIE_NAME),env.SESSION_SECRET);
       if (!authenticated) return Response.redirect(new URL("/commissioner-login",url),302);
-      const asset = await env.ASSETS.fetch(request);
-      const headers = new Headers(asset.headers);
-      headers.set("Cache-Control","private, no-store");
-      headers.set("X-Content-Type-Options","nosniff");
-      return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers});
+      return new Response(STATIC_PAGES.commissionerHtml,{
+        status:200,
+        headers:responseHeaders({"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store"})
+      });
     }
 
     if (path.startsWith("/api/")) return json({error:"Endpoint not found."},404);
