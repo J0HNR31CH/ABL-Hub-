@@ -91,8 +91,8 @@ function resolveTeam(value, maps) {
 }
 
 function scorePair(object) {
-  const home = firstNumber(object, ["homeScore", "home_score", "homePts", "homePoints", "scoreHome", "ptsHome", "homeTotal", "hScore"]);
-  const away = firstNumber(object, ["awayScore", "away_score", "awayPts", "awayPoints", "scoreAway", "ptsAway", "awayTotal", "aScore"]);
+  const home = firstNumber(object, ["homeScore", "home_score", "homePts", "homePoints", "scoreHome", "ptsHome", "homeTotal", "hScore", "team1Score", "score1"]);
+  const away = firstNumber(object, ["awayScore", "away_score", "awayPts", "awayPoints", "scoreAway", "ptsAway", "awayTotal", "aScore", "team2Score", "score2"]);
   if (home !== null && away !== null) return [home, away];
 
   for (const key of ["scores", "score", "finalScore", "result", "points"]) {
@@ -116,6 +116,7 @@ function gameTeams(object, maps) {
     ["homeTeam", "awayTeam"], ["home", "away"],
     ["homeTeamId", "awayTeamId"], ["homeTid", "awayTid"],
     ["home_tid", "away_tid"], ["hTid", "aTid"],
+    ["team1Id", "team2Id"], ["tid1", "tid2"], ["teamAId", "teamBId"],
     ["team1", "team2"], ["teamA", "teamB"]
   ];
   for (const [homeKey, awayKey] of pairs) {
@@ -228,9 +229,9 @@ function extractGame(object, maps, fallbackDay, sourceFile) {
   if (!object || typeof object !== "object" || Array.isArray(object)) return null;
   const teams = gameTeams(object, maps);
   const scores = scorePair(object);
-  if (!teams || !scores) return null;
-  const [homeScore, awayScore] = scores;
-  if (homeScore < 0 || awayScore < 0 || !Number.isInteger(homeScore) || !Number.isInteger(awayScore)) return null;
+  if (!teams) return null;
+  const [homeScore, awayScore] = scores || [null, null];
+  if (scores && (homeScore < 0 || awayScore < 0 || !Number.isInteger(homeScore) || !Number.isInteger(awayScore))) return null;
   const day = gameDay(object, fallbackDay);
   if (!day) return null;
   const sourceId = firstValue(object, ["gid", "gameId", "gameID", "id", "uuid"]);
@@ -244,7 +245,8 @@ function extractGame(object, maps, fallbackDay, sourceFile) {
     awayTeamId: teams[1],
     homeScore,
     awayScore,
-    stats: statsForGame(object, teams[0], teams[1], maps),
+    status: scores ? "final" : "scheduled",
+    stats: scores ? statsForGame(object, teams[0], teams[1], maps) : [],
     sourceFile
   };
 }
@@ -400,7 +402,8 @@ export async function parseHoopLandUpload(bytes, filename) {
   const season = root.season || {};
   const leagueName = String(root.leagueName || root.shortName || "ABL").trim();
   const seasonYear = firstNumber(season, ["currentYear", "year", "seasonYear", "startYear"]);
-  const seasonKey = normalize(leagueName) + ":" + (seasonYear === null ? "unknown" : String(Math.floor(seasonYear)));
+  if (seasonYear === null) throw new Error("The season year could not be identified. The importer will not mix seasons without a reliable year.");
+  const seasonKey = normalize(leagueName) + ":" + String(Math.floor(seasonYear));
 
   const candidates = [];
   if (Array.isArray(season.schedule)) {
@@ -430,12 +433,13 @@ export async function parseHoopLandUpload(bytes, filename) {
   }
   const games = [...deduped.values()];
   const day = findSeasonDay(root, games);
-  if (!day || !games.length) {
+  if (!day || !games.some((game) => game.status === "final")) {
     throw new Error("The file is a valid Commissioner Mode save, but no completed game results could be read. Upload a save-slot ZIP that includes Pro box scores, or a save file whose schedule contains completed scores.");
   }
 
   for (const game of games) {
     if (game.day > day) throw new Error("A game record is newer than the season day detected in the save. Nothing was published.");
+    if (game.status === "scheduled" && game.day < 1) throw new Error("A scheduled game has no valid game day.");
   }
 
   return {
