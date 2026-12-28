@@ -40,10 +40,10 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px
 </style>
 </head>
 <body>
-<header><div class="wrap head"><a class="brand" href="index.html"><img src="abl-logo.webp" alt="ABL logo"><span>ABL COMMISSIONER</span></a><a class="back" href="index.html">BACK TO LEAGUE HUB</a></div></header>
+<header><div class="wrap head"><a class="brand" href="index.html"><img src="abl-logo.webp" alt="ABL logo"><span>ABL COMMISSIONER</span></a><div style="display:flex;gap:8px;align-items:center"><form method="post" action="/commissioner-logout"><button class="back" type="submit" style="background:transparent;color:#fff;cursor:pointer">SIGN OUT</button></form><a class="back" href="index.html">BACK TO LEAGUE HUB</a></div></div></header>
 <section class="hero"><div class="wrap"><div class="kicker">League operations</div><h1>Commissioner Console</h1><p class="sub">A central workspace for season imports, game approvals, league records, and official ABL updates.</p></div></section>
 <main class="wrap">
-<div class="notice"><strong>SETUP STATUS — NOT PRIVATE OR LIVE YET</strong>This is the dashboard interface prototype only. Authentication, secure storage, database writes, and the Hoop Land season-file parser have not been connected. Do not upload private files here yet.</div>
+<div class="notice"><strong>PRIVATE ACCESS — DATA IMPORT NOT CONNECTED</strong>Commissioner access is protected by server-side sign-in. Season-file parsing, secure data storage, database writes, and automatic publishing are still under development. Do not upload season files yet.</div>
 <div class="grid">
 <div class="metric"><span>Teams</span><strong>16</strong></div>
 <div class="metric"><span>Games published</span><strong>—</strong></div>
@@ -76,7 +76,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px
 <section class="panel">
 <div class="panel-head"><h2>Next development steps</h2><span class="tag">Build plan</span></div>
 <div class="rows">
-<div class="item"><span>1. Add private Commissioner authentication</span><span class="status">Next</span></div>
+<div class="item"><span>1. Private Commissioner authentication</span><span class="status">Implemented</span></div>
 <div class="item"><span>2. Connect secure database</span><span class="status">Pending</span></div>
 <div class="item"><span>3. Inspect actual season-file structure</span><span class="status">Pending</span></div>
 <div class="item"><span>4. Build importer and duplicate checks</span><span class="status">Pending</span></div>
