@@ -105,6 +105,60 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   updated_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS import_stage_games (
+  import_hash TEXT NOT NULL,
+  game_id TEXT NOT NULL,
+  source_game_id TEXT,
+  season_key TEXT NOT NULL,
+  game_day INTEGER NOT NULL,
+  game_date TEXT,
+  home_team_id TEXT NOT NULL,
+  away_team_id TEXT NOT NULL,
+  home_score INTEGER NOT NULL,
+  away_score INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  source_hash TEXT NOT NULL,
+  PRIMARY KEY(import_hash,game_id)
+);
+
+CREATE TABLE IF NOT EXISTS import_stage_stats (
+  import_hash TEXT NOT NULL,
+  game_id TEXT NOT NULL,
+  player_id TEXT NOT NULL,
+  player_name TEXT NOT NULL,
+  team_id TEXT NOT NULL,
+  minutes REAL NOT NULL DEFAULT 0,
+  points INTEGER NOT NULL DEFAULT 0,
+  rebounds INTEGER NOT NULL DEFAULT 0,
+  assists INTEGER NOT NULL DEFAULT 0,
+  steals INTEGER NOT NULL DEFAULT 0,
+  blocks INTEGER NOT NULL DEFAULT 0,
+  turnovers INTEGER NOT NULL DEFAULT 0,
+  fouls INTEGER NOT NULL DEFAULT 0,
+  fgm INTEGER NOT NULL DEFAULT 0,
+  fga INTEGER NOT NULL DEFAULT 0,
+  tpm INTEGER NOT NULL DEFAULT 0,
+  tpa INTEGER NOT NULL DEFAULT 0,
+  ftm INTEGER NOT NULL DEFAULT 0,
+  fta INTEGER NOT NULL DEFAULT 0,
+  double_double INTEGER NOT NULL DEFAULT 0,
+  triple_double INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(import_hash,game_id,player_id)
+);
+
+CREATE TABLE IF NOT EXISTS import_stage_players (
+  import_hash TEXT NOT NULL,
+  player_id TEXT NOT NULL,
+  team_id TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  first_name TEXT,
+  last_name TEXT,
+  position TEXT,
+  jersey_number TEXT,
+  PRIMARY KEY(import_hash,player_id)
+);
+
+
 INSERT OR IGNORE INTO teams (id,name,abbr,logo_code) VALUES
 ('atlanta-hawks','Atlanta Hawks','ATL','atl'),
 ('boston-celtics','Boston Celtics','BOS','bos'),
