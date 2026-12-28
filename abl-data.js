@@ -217,6 +217,7 @@
     const message = $("#importMessage");
     const submit = $("#importSubmit");
     const input = $("#seasonFile");
+    let importsEnabled = false;
     const status = $("#importStatus");
     const say = (text, type) => {
       if (!message) return;
@@ -226,6 +227,10 @@
     };
     const update = async () => {
       const data = await api("/api/commissioner/status");
+      importsEnabled = data.importEnabled === true;
+      if (input) input.disabled = !importsEnabled;
+      if (submit) { submit.disabled = !importsEnabled; submit.textContent = importsEnabled ? "VALIDATE & PUBLISH SEASON FILE" : "IMPORT LOCKED · REAL SAVE TEST REQUIRED"; }
+      if (!importsEnabled) say("Season imports are locked until the parser is verified against a real ABL Hoop Land save. The public website and dashboard remain available; no upload will be published yet.","info");
       const cards = {
         publishedGames:data.games,
         rosterPlayers:data.players,
@@ -258,6 +263,7 @@
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const file = input?.files?.[0];
+      if (!importsEnabled) { say("Season imports are locked until a real Hoop Land save has been tested.","error"); return; }
       if (!file) { say("Choose a Hoop Land save file first.","error"); return; }
       submit.disabled = true;
       submit.textContent = "VALIDATING…";
@@ -276,8 +282,8 @@
         const payload = error.payload || {};
         say(payload.status === "duplicate" ? payload.message : error.message,"error");
       } finally {
-        submit.disabled = false;
-        submit.textContent = "VALIDATE & PUBLISH SEASON FILE";
+        submit.disabled = !importsEnabled;
+        submit.textContent = importsEnabled ? "VALIDATE & PUBLISH SEASON FILE" : "IMPORT LOCKED · REAL SAVE TEST REQUIRED";
       }
     });
   }
