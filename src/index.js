@@ -530,7 +530,7 @@ export default {
     }
 
     if (path === "/commissioner.html") {
-      const authenticated = await verifySession(cookieValue(request,COOKIE_NAME),env.SESSION_SECRET);
+      const authenticated = await verifySession(cookieValue(request,COOKIE_NAME),env.DB);
       if (!authenticated) return Response.redirect(new URL("/commissioner-login",url),302);
       const asset = await env.ASSETS.fetch(request);
       const headers = new Headers(asset.headers);
