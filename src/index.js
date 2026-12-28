@@ -253,6 +253,18 @@ async function publicApi(request, env, url) {
     ]);
     return json({state,teams:table,recentGames:games.results||[],leaders:leaders.rows.slice(0,5)});
   }
+  if (path === "/api/public/players") {
+    const query = (url.searchParams.get("q") || "").trim().slice(0,80);
+    if (query.length < 2) return json({players:[],total:0});
+    const like = "%" + query + "%";
+    const rows = await env.DB.prepare(`SELECT p.id,p.team_id,p.display_name,p.position,p.jersey_number,p.image_data,
+      t.name AS team_name,t.abbr AS team_abbr
+      FROM players p JOIN teams t ON t.id=p.team_id
+      WHERE p.display_name LIKE ? COLLATE NOCASE OR COALESCE(p.first_name,'') LIKE ? COLLATE NOCASE
+        OR COALESCE(p.last_name,'') LIKE ? COLLATE NOCASE
+      ORDER BY p.display_name COLLATE NOCASE LIMIT 20`).bind(like,like,like).all();
+    return json({players:rows.results||[],total:(rows.results||[]).length});
+  }
   if (path === "/api/public/teams") {
     return json({teams:await standings(env.DB)});
   }
