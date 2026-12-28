@@ -18,7 +18,7 @@ The ABL Hub is a public basketball league site with a private Commissioner conso
 ## Season-file pipeline
 The importer expects a Hoop Land Pro League, Commissioner Mode save: leagueType 0, meta.dataType 6, season.mode 1. It accepts raw PRO_LEAGUE_SAVE_FILE JSON or a save-slot ZIP containing that file and Pro box-score/history entries.
 
-The save layout is based on reverse-engineered community documentation. The exact schedule and box-score structure can vary by game build. Synthetic parser tests have been added, but the parser has not yet been verified against a real ABL season export. Do not treat imports as production-safe until that test is completed.
+The save layout is based on reverse-engineered community documentation. The exact schedule and box-score structure can vary by game build. Synthetic parser tests pass in GitHub Actions, but the parser has not yet been verified against a real ABL season export. Do not treat imports as production-safe until that test is completed.
 
 The first successful import sets the active season identity. Exact duplicate files, wrong-season files and older game days are rejected. Existing game IDs are upserted so corrected scores replace earlier values. Public standings and player leaderboards are calculated from published final games and box scores.
 
