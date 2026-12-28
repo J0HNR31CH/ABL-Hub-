@@ -30,18 +30,20 @@ function base64UrlEncode(bytes) {
   return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
-function base64UrlDecode(value) {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
-  return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
+function hexToBytes(value) {
+  if (typeof value !== "string" || value.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(value)) {
+    throw new Error("Invalid hexadecimal value.");
+  }
+  return Uint8Array.from(value.match(/.{2}/g), (byte) => parseInt(byte, 16));
 }
 
-async function sign(value, secret) {
-  const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
-  );
-  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
+function bytesToHex(bytes) {
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function sha256Hex(value) {
+  const bytes = new TextEncoder().encode(String(value));
+  return bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
 }
 
 async function secureEqual(left, right) {
@@ -58,35 +60,68 @@ async function secureEqual(left, right) {
   return difference === 0;
 }
 
-async function createSession(secret) {
-  const payload = base64UrlEncode(new TextEncoder().encode(JSON.stringify({
-    role: "commissioner",
-    exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS
-  })));
-  const signature = base64UrlEncode(await sign(payload, secret));
-  return payload + "." + signature;
-}
-
-async function verifySession(token, secret) {
-  if (!token || !secret || typeof token !== "string" || token.length > 1024) return false;
-  const parts = token.split(".");
-  if (parts.length !== 2) return false;
+async function verifyPassword(password, auth) {
+  if (typeof password !== "string" || password.length < 1 || password.length > 200 || !auth) return false;
+  const iterations = Number(auth.iterations);
+  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) return false;
   try {
     const key = await crypto.subtle.importKey(
-      "raw", new TextEncoder().encode(secret),
-      { name: "HMAC", hash: "SHA-256" }, false, ["verify"]
+      "raw",
+      new TextEncoder().encode(password),
+      "PBKDF2",
+      false,
+      ["deriveBits"]
     );
-    const valid = await crypto.subtle.verify(
-      "HMAC", key, base64UrlDecode(parts[1]), new TextEncoder().encode(parts[0])
-    );
-    if (!valid) return false;
-    const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[0])));
-    return payload.role === "commissioner" &&
-      Number.isFinite(payload.exp) &&
-      payload.exp > Math.floor(Date.now() / 1000);
+    const derived = await crypto.subtle.deriveBits({
+      name: "PBKDF2",
+      salt: hexToBytes(auth.password_salt),
+      iterations,
+      hash: "SHA-256"
+    }, key, 256);
+    return secureEqual(bytesToHex(new Uint8Array(derived)), auth.password_hash);
   } catch {
     return false;
   }
+}
+
+async function createSession(db) {
+  const token = base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)));
+  const tokenHash = await sha256Hex(token);
+  const now = Math.floor(Date.now() / 1000);
+  const expiresAt = now + SESSION_SECONDS;
+  await db.prepare("DELETE FROM commissioner_sessions WHERE expires_at <= ?").bind(now).run();
+  await db.prepare("INSERT INTO commissioner_sessions(token_hash,expires_at) VALUES(?,?)")
+    .bind(tokenHash, expiresAt).run();
+  return token;
+}
+
+async function verifySession(token, db) {
+  if (!token || typeof token !== "string" || token.length > 256 || !db) return false;
+  try {
+    const tokenHash = await sha256Hex(token);
+    const session = await db.prepare("SELECT expires_at FROM commissioner_sessions WHERE token_hash=?")
+      .bind(tokenHash).first();
+    if (!session) return false;
+    if (Number(session.expires_at) <= Math.floor(Date.now() / 1000)) {
+      await db.prepare("DELETE FROM commissioner_sessions WHERE token_hash=?").bind(tokenHash).run();
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function revokeSession(token, db) {
+  if (!token || typeof token !== "string" || token.length > 256 || !db) return;
+  const tokenHash = await sha256Hex(token);
+  await db.prepare("DELETE FROM commissioner_sessions WHERE token_hash=?").bind(tokenHash).run();
+}
+
+async function ipFingerprint(request) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const agent = request.headers.get("User-Agent") || "";
+  return sha256Hex("abl-login:" + ip + ":" + agent.slice(0, 300));
 }
 
 function cookieValue(request, name) {
@@ -128,7 +163,7 @@ ${error}
   });
 }
 
-async function ipFingerprint(request, secret) {
+async function ipFingerprint(request) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   return base64UrlEncode(await sign("abl-login:" + ip, secret));
 }
@@ -442,25 +477,31 @@ export default {
       if (request.method === "GET") return loginPage();
       if (request.method !== "POST") return new Response("Method not allowed",{status:405});
       if (request.headers.get("Origin") !== url.origin) return new Response("Forbidden",{status:403});
-      if (!env.COMMISSIONER_PASSWORD || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32 || !env.DB) {
+      if (!env.DB) {
         return new Response("Commissioner login is not configured yet.",{
           status:503,headers:responseHeaders({"Content-Type":"text/plain; charset=utf-8"})
         });
       }
       const now = Math.floor(Date.now()/1000);
-      const fingerprint = await ipFingerprint(request,env.SESSION_SECRET);
+      const fingerprint = await ipFingerprint(request);
       if (await loginBlocked(env.DB,fingerprint,now)) {
         return loginPage("Too many sign-in attempts. Please try again in 15 minutes.");
       }
       let form;
       try { form = await request.formData(); } catch { return loginPage("Invalid sign-in request."); }
       const password = String(form.get("password") || "");
-      if (!(await secureEqual(password,env.COMMISSIONER_PASSWORD))) {
+      const auth = await env.DB.prepare("SELECT password_salt,password_hash,iterations FROM commissioner_auth WHERE id=1").first();
+      if (!auth) {
+        return new Response("Commissioner password has not been initialized in the database.",{
+          status:503,headers:responseHeaders({"Content-Type":"text/plain; charset=utf-8"})
+        });
+      }
+      if (!(await verifyPassword(password,auth))) {
         const blocked = await recordLoginFailure(env.DB,fingerprint,now);
         return loginPage(blocked ? "Too many failed attempts. Sign-in is temporarily locked." : "Password not accepted.");
       }
       await env.DB.prepare("DELETE FROM login_attempts WHERE ip_hash=?").bind(fingerprint).run();
-      const token = await createSession(env.SESSION_SECRET);
+      const token = await createSession(env.DB);
       return new Response(null,{
         status:303,headers:responseHeaders({
           Location:"/commissioner.html",
@@ -471,6 +512,7 @@ export default {
 
     if (path === "/commissioner-logout") {
       if (request.method !== "POST" || request.headers.get("Origin") !== url.origin) return new Response("Forbidden",{status:403});
+      await revokeSession(cookieValue(request,COOKIE_NAME),env.DB);
       return new Response(null,{
         status:303,headers:responseHeaders({
           Location:"/commissioner-login",
@@ -482,7 +524,7 @@ export default {
     if (path.startsWith("/api/public/")) return publicApi(request,env,url);
 
     if (path.startsWith("/api/commissioner/")) {
-      const authenticated = await verifySession(cookieValue(request,COOKIE_NAME),env.SESSION_SECRET);
+      const authenticated = await verifySession(cookieValue(request,COOKIE_NAME),env.DB);
       if (!authenticated) return json({error:"Unauthorized."},401);
       return handleCommissionerApi(request,env,url);
     }
