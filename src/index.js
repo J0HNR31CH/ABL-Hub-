@@ -470,7 +470,7 @@ async function createCommissionerPlayer(request, db, url) {
   const duplicate = await db.prepare("SELECT id,display_name FROM players WHERE team_id=? AND LOWER(TRIM(display_name))=LOWER(TRIM(?)) LIMIT 1")
     .bind(teamId,displayName).first();
   if (duplicate) return json({error:"A player with that name is already registered to " + team.name + "."},409);
-  const parts = displayName.split(/\\s+/);
+  const parts = displayName.split(/\s+/);
   const firstName = String(body.firstName || parts.shift() || "").trim().slice(0,40);
   const lastName = String(body.lastName || parts.join(" ")).trim().slice(0,40);
   const id = "manual:" + crypto.randomUUID();
