@@ -7,95 +7,115 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Commissioner Console | ABL</title>
 <style>
-:root{color-scheme:dark;--bg:#050505;--panel:#101010;--panel2:#171717;--line:#292929;--muted:#9b9b9b;--white:#f5f5f5;--accent:#e6e6e6;--warn:#e2b45b}
+:root{color-scheme:dark;--bg:#050505;--panel:#101010;--line:#292929;--muted:#9b9b9b;--white:#f5f5f5;--accent:#ededed;--warning:#d4a84e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:14px/1.5 Arial,Helvetica,sans-serif}
-a{color:inherit;text-decoration:none}.wrap{width:min(1180px,calc(100% - 28px));margin:auto}
-header{border-bottom:1px solid var(--line);background:#080808}.head{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:14px}
-.brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:1px}.brand img{width:43px;height:43px;object-fit:contain}
-.back{border:1px solid #444;padding:9px 12px;border-radius:3px;font-size:11px;font-weight:800}
-.hero{padding:32px 0 24px;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 85% 10%,#202020,transparent 48%)}
-.kicker{font-size:10px;letter-spacing:2px;color:#aaa;font-weight:800;text-transform:uppercase}
-h1{font-size:clamp(32px,6vw,52px);line-height:1;margin:9px 0;text-transform:uppercase}
-.sub{color:var(--muted);max-width:680px;margin:0}
-main{padding:22px 0 48px}.notice{border:1px solid #66512a;background:#211b10;color:#e7d3a8;padding:13px 15px;margin-bottom:18px;font-size:12px}
-.notice strong{display:block;color:#fff;margin-bottom:3px;letter-spacing:.5px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:18px}
+a{color:inherit;text-decoration:none}button,input{font:inherit}.wrap{width:min(1200px,calc(100% - 28px));margin:auto}
+header{background:#080808;border-bottom:1px solid var(--line)}.head{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:1px}.brand img{width:42px;height:42px;object-fit:contain}
+.head-actions{display:flex;align-items:center;gap:8px}.head-link,.logout{border:1px solid #444;background:transparent;color:#fff;padding:9px 12px;border-radius:3px;font-size:10px;font-weight:900;letter-spacing:1px}
+.logout{cursor:pointer}.hero{padding:30px 0 25px;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 85% 0%,#202020,transparent 48%)}
+.kicker{font-size:10px;color:#aaa;letter-spacing:2px;font-weight:900;text-transform:uppercase}h1{font-size:clamp(32px,6vw,54px);line-height:1;margin:10px 0;text-transform:uppercase}
+.sub{max-width:720px;color:var(--muted);margin:0}.live-status{display:inline-flex;gap:8px;align-items:center;margin-top:16px;font-size:10px;color:#aaa;letter-spacing:1px;font-weight:900}
+.live-status:before{content:"";width:7px;height:7px;border-radius:50%;background:#b58b3b}
+main{padding:22px 0 52px}.notice{border:1px solid #63502b;background:#1d190f;color:#d8c79f;padding:13px 15px;margin-bottom:18px;font-size:12px}
+.notice strong{display:block;color:#fff;margin-bottom:4px;letter-spacing:.6px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:16px}
 .metric,.panel{background:var(--panel);border:1px solid var(--line);padding:17px}
-.metric span{display:block;color:var(--muted);font-size:10px;letter-spacing:1px;font-weight:800;text-transform:uppercase}
-.metric strong{display:block;font-size:26px;margin-top:7px}
-.columns{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
-.panel{margin-bottom:14px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
-h2{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;margin:0}
-.tag{font-size:9px;color:#aaa;border:1px solid #444;padding:4px 7px;text-transform:uppercase;letter-spacing:1px}
-.muted{color:var(--muted);font-size:12px}.drop{border:1px dashed #555;background:#0b0b0b;padding:22px;text-align:center}
-.drop strong{display:block;font-size:13px;margin-bottom:5px}.drop p{color:var(--muted);font-size:11px;margin:0 0 13px}
+.metric span{display:block;color:var(--muted);font-size:10px;letter-spacing:1px;font-weight:900;text-transform:uppercase}
+.metric strong{display:block;font-size:26px;margin-top:5px}
+.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}.panel{margin-bottom:14px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+h2{font-size:12px;letter-spacing:1.3px;text-transform:uppercase;margin:0}.tag{font-size:9px;color:#aaa;border:1px solid #444;padding:4px 7px;letter-spacing:1px;text-transform:uppercase}
+.muted{font-size:12px;color:var(--muted)}.drop{border:1px dashed #555;background:#090909;padding:22px;text-align:center}
+.drop strong{display:block;font-size:13px;margin-bottom:5px}.drop p{font-size:11px;color:var(--muted);margin:0 0 14px}
 input[type=file]{max-width:100%;font-size:11px;color:#bbb}
-.preview{margin-top:12px;padding:10px;background:#171717;border:1px solid #333;color:#ccc;font-size:11px;overflow-wrap:anywhere}
-.btn{display:inline-block;background:#eee;color:#111;border:0;padding:10px 14px;font-weight:900;font-size:10px;letter-spacing:1px;text-transform:uppercase}
-.btn:disabled{opacity:.4}.rows{display:grid;gap:0}.item{padding:12px 0;border-top:1px solid #292929;display:flex;justify-content:space-between;gap:12px;font-size:12px}.item:first-child{border-top:0}
-.status{color:#aaa;font-size:10px;text-transform:uppercase;letter-spacing:1px}
-.actions{display:flex;gap:8px;flex-wrap:wrap}.ghost{border:1px solid #444;padding:9px 11px;font-size:10px;font-weight:800;color:#bbb}
+.preview{margin-top:12px;padding:10px;background:#171717;border:1px solid #333;color:#ddd;font-size:11px;overflow-wrap:anywhere}
+.primary{display:block;width:100%;background:#eee;color:#111;border:0;padding:13px 15px;font-weight:900;font-size:10px;letter-spacing:1px;margin-top:13px;cursor:pointer}
+.primary:disabled{opacity:.45;cursor:wait}
+.message{padding:12px 14px;margin-top:12px;font-size:12px;border:1px solid #444;background:#151515;color:#ddd}
+.message[data-status="success"]{border-color:#385c42;color:#bce3c5;background:#0e1b12}
+.message[data-status="error"]{border-color:#68403b;color:#ffc1b9;background:#1e1110}
+.message[data-status="info"]{border-color:#4a4a4a;color:#ddd}
+.rows{display:grid}.item{padding:11px 0;border-top:1px solid #292929;display:flex;justify-content:space-between;gap:12px;font-size:12px}
+.item:first-child{border-top:0}.status{color:#aaa;font-size:10px;text-transform:uppercase;letter-spacing:.7px;text-align:right}
+.item small{font-size:10px}.rules{padding-left:17px;color:#aaa;font-size:12px}.rules li{margin:8px 0}
 footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px}
-@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}.head{min-height:64px}.metric{padding:13px}.metric strong{font-size:22px}}
+@media(max-width:760px){.metrics{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.head{min-height:64px}.metric{padding:13px}.metric strong{font-size:22px}.brand{font-size:11px}.head-link,.logout{padding:8px 9px;font-size:9px}}
 </style>
 </head>
 <body>
-<header><div class="wrap head"><a class="brand" href="index.html"><img src="abl-logo.webp" alt="ABL logo"><span>ABL COMMISSIONER</span></a><a class="back" href="index.html">BACK TO LEAGUE HUB</a></div></header>
-<section class="hero"><div class="wrap"><div class="kicker">League operations</div><h1>Commissioner Console</h1><p class="sub">A central workspace for season imports, game approvals, league records, and official ABL updates.</p></div></section>
+<header><div class="wrap head">
+<a class="brand" href="index.html"><img src="abl-logo.webp" alt="ABL logo"><span>ABL COMMISSIONER</span></a>
+<div class="head-actions"><form method="post" action="/commissioner-logout"><button class="logout" type="submit">SIGN OUT</button></form><a class="head-link" href="index.html">LEAGUE HUB</a></div>
+</div></header>
+<section class="hero"><div class="wrap">
+<div class="kicker">Apex Basketball League · League operations</div>
+<h1>Commissioner console</h1>
+<p class="sub">One secure control center for season uploads, official results, standings, rosters and player statistical leaders.</p>
+<div class="live-status" id="importStatus">PRIVATE BUILD · AWAITING DEPLOYMENT</div>
+</div></section>
 <main class="wrap">
-<div class="notice"><strong>SETUP STATUS — NOT PRIVATE OR LIVE YET</strong>This is the dashboard interface prototype only. Authentication, secure storage, database writes, and the Hoop Land season-file parser have not been connected. Do not upload private files here yet.</div>
-<div class="grid">
-<div class="metric"><span>Teams</span><strong>16</strong></div>
-<div class="metric"><span>Games published</span><strong>—</strong></div>
-<div class="metric"><span>Import status</span><strong>—</strong></div>
-<div class="metric"><span>Season day</span><strong>—</strong></div>
+<div class="notice"><strong>DEPLOYMENT CHECK REQUIRED</strong>Commissioner login is server-side and the league database is connected. Season imports remain locked until the importer is verified against a real ABL Hoop Land save. This prevents unverified data from being published.</div>
+<div class="metrics">
+<div class="metric"><span>ABL franchises</span><strong>16</strong></div>
+<div class="metric"><span>Games published</span><strong id="publishedGames">—</strong></div>
+<div class="metric"><span>Players on rosters</span><strong id="rosterPlayers">—</strong></div>
+<div class="metric"><span>Season day</span><strong id="seasonDay">—</strong></div>
 </div>
-<div class="columns">
+<div class="layout">
 <div>
 <section class="panel">
-<div class="panel-head"><h2>Season file importer</h2><span class="tag">Parser pending</span></div>
-<div class="drop"><strong>Select a Hoop Land season file</strong><p>File selection preview only. No file is uploaded or saved.</p><input id="seasonFile" type="file" accept=".json,.txt,.dat,.sav,.zip,application/json,text/plain,application/zip"><div id="filePreview" class="preview" hidden></div></div>
-<div style="margin-top:13px" class="muted">Planned behavior: inspect the season identity and day inside the file; reject exact duplicates and outdated files; merge new games without losing earlier days; recalculate player stats and team standings; then automatically publish valid updates. If validation fails, publish nothing.</div>
+<div class="panel-head"><h2>Hoop Land season importer</h2><span class="tag">Automatic publishing</span></div>
+<form id="importForm">
+<div class="drop">
+<strong>Upload a Pro League save or save-slot ZIP</strong>
+<p>Accepts the raw PRO_LEAGUE_SAVE_FILE or a ZIP containing it and the Pro box-score files.</p>
+<input id="seasonFile" name="file" type="file" accept=".json,.zip,.dat,.sav,application/json,application/zip,text/plain" required>
+<div id="filePreview" class="preview" hidden></div>
+</div>
+<button id="importSubmit" class="primary" type="submit">VALIDATE & PUBLISH SEASON FILE</button>
+<div id="importMessage" class="message" role="status" aria-live="polite" hidden></div>
+</form>
+<p class="muted" style="margin-top:14px">Once real-save parser verification is complete, valid files will publish automatically after all checks pass. No manual approval will be needed for a valid import.</p>
 </section>
 <section class="panel">
-<div class="panel-head"><h2>Import protection</h2><span class="tag">Validation rules</span></div>
-<div class="rows"><div class="item"><span>Duplicate-file detection</span><span class="status">Required</span></div></div>
+<div class="panel-head"><h2>Import history</h2><span class="tag">Latest 8 uploads</span></div>
+<div class="rows" id="importHistory"><div class="empty">Import history will appear after the database is connected.</div></div>
 </section>
 </div>
 <div>
 <section class="panel">
-<div class="panel-head"><h2>League controls</h2><span class="tag">Planned</span></div>
+<div class="panel-head"><h2>Import protection</h2><span class="tag">Active rules</span></div>
 <div class="rows">
-<div class="item"><span>Season identity and game-day detection</span><span class="status">Not connected</span></div>
-<div class="item"><span>Game results</span><span class="status">Not connected</span></div>
-<div class="item"><span>Standings calculator</span><span class="status">Not connected</span></div>
-<div class="item"><span>Player statistics</span><span class="status">Not connected</span></div>
-<div class="item"><span>Automatic publishing after validation</span><span class="status">Not connected</span></div>
+<div class="item"><span>Exact duplicate file</span><span class="status">Reject · no changes</span></div>
+<div class="item"><span>Older game day</span><span class="status">Reject · no changes</span></div>
+<div class="item"><span>Wrong season / save mode</span><span class="status">Reject · no changes</span></div>
+<div class="item"><span>Corrected existing result</span><span class="status">Replace & recalculate</span></div>
+<div class="item"><span>New game day</span><span class="status">Append · preserve history</span></div>
 </div>
 </section>
 <section class="panel">
-<div class="panel-head"><h2>Next development steps</h2><span class="tag">Build plan</span></div>
+<div class="panel-head"><h2>Published league data</h2><span class="tag">Live from database</span></div>
 <div class="rows">
-<div class="item"><span>1. Add private Commissioner authentication</span><span class="status">Next</span></div>
-<div class="item"><span>2. Connect secure database</span><span class="status">Pending</span></div>
-<div class="item"><span>3. Inspect actual season-file structure</span><span class="status">Pending</span></div>
-<div class="item"><span>4. Build importer and duplicate checks</span><span class="status">Pending</span></div>
-<div class="item"><span>5. Recalculate standings and player stats</span><span class="status">Pending</span></div><div class="item"><span>6. Automatically publish valid updates</span><span class="status">Pending</span></div>
+<div class="item"><span>Team standings</span><span class="status">Calculated from final scores</span></div>
+<div class="item"><span>Player stat standings</span><span class="status">Calculated from box scores</span></div>
+<div class="item"><span>Team profiles & rosters</span><span class="status">From latest valid save</span></div>
+<div class="item"><span>Schedule & results</span><span class="status">From imported game records</span></div>
 </div>
+</section>
+<section class="panel">
+<div class="panel-head"><h2>Validation rules</h2><span class="tag">Before publish</span></div>
+<ul class="rules">
+<li>Must be a Pro League Commissioner Mode save.</li>
+<li>Must match the 16 ABL franchises.</li>
+<li>Season identity and game day must be readable.</li>
+<li>Game IDs are matched so corrections replace old values instead of adding duplicates.</li>
+<li>Standings and leaderboards are derived again from the published game records.</li>
+</ul>
 </section>
 </div>
 </div>
 </main>
-<footer><div class="wrap">ABL · COMMISSIONER CONSOLE · PROTOTYPE</div></footer>
-<script>
-const input=document.getElementById('seasonFile');
-const preview=document.getElementById('filePreview');
-input.addEventListener('change',()=>{
- const f=input.files&&input.files[0];
- if(!f){preview.hidden=true;preview.textContent='';return;}
- preview.hidden=false;
- preview.textContent='Selected locally: '+f.name+' · '+(f.size.toLocaleString())+' bytes. Nothing has been uploaded or processed.';
-});
-</script>
-</body>
-</html>
+<footer><div class="wrap">ABL · COMMISSIONER CONSOLE · PRIVATE OPERATIONS</div></footer>
+<script src="/abl-data.js" defer></script>
+</body></html>

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "abl-hub",
+  "main": "./src/index.js",
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/commissioner.html",
+      "/commissioner-login",
+      "/commissioner-logout",
+      "/api/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "abl-hub-db",
+      "database_id": "0f80927d-50c7-41f9-befb-a37fa53cffbc",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "IMPORTS_ENABLED": "false"
+  }
+}

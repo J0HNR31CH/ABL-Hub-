@@ -1,0 +1,303 @@
+(() => {
+  "use strict";
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+  const teamLogo = (code) => "https://a.espncdn.com/i/teamlogos/nba/500/" + encodeURIComponent(code || "") + ".png";
+  const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
+  const fmt = (value, digits = 1) => Number(value || 0).toFixed(digits);
+  const statLabel = (stat) => ({
+    pts:"PTS",ast:"AST",reb:"REB",stl:"STL",blk:"BLK",fgp:"FG%",tpp:"3P%",ftp:"FT%",tov:"TOV",min:"MIN",dd:"DD",td:"TD"
+  })[stat] || "PTS";
+
+  async function api(path, options = {}) {
+    const response = await fetch(path, {
+      credentials:"same-origin",
+      cache:"no-store",
+      ...options,
+      headers: options.body instanceof FormData ? options.headers : {
+        "Accept":"application/json",
+        ...(options.headers || {})
+      }
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(payload.error || payload.message || ("Request failed (" + response.status + ")"));
+      error.status = response.status;
+      error.payload = payload;
+      throw error;
+    }
+    return payload;
+  }
+
+  function empty(message) {
+    return '<div class="empty">' + esc(message) + "</div>";
+  }
+
+  function gameCard(game, teamMap = new Map()) {
+    const home = teamMap.get(game.home_team_id) || {
+      name:game.home_name || game.home_team_id, abbr:game.home_abbr || "HOME", logo_code:game.home_logo
+    };
+    const away = teamMap.get(game.away_team_id) || {
+      name:game.away_name || game.away_team_id, abbr:game.away_abbr || "AWAY", logo_code:game.away_logo
+    };
+    return '<article class="score-card"><div class="score-date">DAY ' + esc(game.game_day) +
+      (game.game_date ? '<span>' + esc(game.game_date) + '</span>' : "") +
+      '</div><div class="score-card-main"><div class="score-status">FINAL</div>' +
+      '<div class="score-team"><span>' + esc(away.abbr || away.name) + ' <small>' + esc(away.name) +
+      '</small></span><b>' + esc(game.away_score) + '</b></div>' +
+      '<div class="score-team"><span>' + esc(home.abbr || home.name) + ' <small>' + esc(home.name) +
+      '</small></span><b>' + esc(game.home_score) + '</b></div></div>' +
+      '<div class="score-footer">' + esc(home.name) + ' vs ' + esc(away.name) + '</div></article>';
+  }
+
+  async function loadHome() {
+    const track = $(".score-track");
+    if (!track) return;
+    try {
+      const data = await api("/api/public/state");
+      const map = new Map((data.teams || []).map(team => [team.id, team]));
+      const recent = data.recentGames || [];
+      track.innerHTML = recent.length
+        ? recent.map(game => gameCard(game,map)).join("")
+        : '<div class="score-empty"><strong>NO GAMES POSTED</strong><span>Official results will appear after a valid season import.</span></div>' +
+          '<div class="score-empty"><strong>SEASON NOT STARTED</strong><span>No completed ABL games have been published.</span></div>';
+      const standingsPanel = $("#standings .empty");
+      if (standingsPanel) {
+        const leaders = (data.teams || []).slice(0,5);
+        standingsPanel.innerHTML = leaders.length && leaders.some(t=>t.gp)
+          ? leaders.map(t=>'<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #292929"><span>' +
+            esc(t.name) + '</span><b>' + esc(t.wins) + '-' + esc(t.losses) + '</b></div>').join("")
+          : esc("Standings will update after official game results are imported.");
+      }
+      const schedulePanel = $("#schedule .empty");
+      if (schedulePanel) schedulePanel.textContent = recent.length
+        ? recent.length + " recent official results are available. Open the schedule for the full game log."
+        : "No fixtures or results have been published yet.";
+      const statsGrid = $(".stat-grid");
+      if (statsGrid && data.leaders?.length) {
+        const leader = data.leaders[0];
+        statsGrid.innerHTML = [
+          ["PTS", "Points leader", leader.player_name + " · " + fmt(number(leader.pts)/Math.max(1,number(leader.gp)))],
+          ["REB", "Rebounds leader", leader.player_name + " · " + fmt(number(leader.reb)/Math.max(1,number(leader.gp)))],
+          ["AST", "Assists leader", leader.player_name + " · " + fmt(number(leader.ast)/Math.max(1,number(leader.gp)))]
+        ].map(([value,label,detail])=>'<div class="stat"><strong>' + esc(value) + '</strong><span>' + esc(label) + '<br>' + esc(detail) + '</span></div>').join("");
+      }
+    } catch (error) {
+      track.innerHTML = '<div class="score-empty"><strong>LIVE DATA UNAVAILABLE</strong><span>' + esc(error.message) + '</span></div>';
+    }
+  }
+
+  async function loadStandings() {
+    const body = $("main table tbody");
+    if (!body) return;
+    try {
+      const data = await api("/api/public/standings");
+      const teams = data.teams || [];
+      body.innerHTML = teams.map(team => '<tr style="border-bottom:1px solid #242424">' +
+        '<td style="padding:12px 8px"><a style="color:#f5f5f5;text-decoration:none;font-weight:bold;display:flex;align-items:center;gap:8px" href="team.html?team=' +
+        encodeURIComponent(team.id) + '"><img src="' + esc(teamLogo(team.logo_code)) + '" alt="" style="width:30px;height:30px;object-fit:contain">' +
+        esc(team.name) + '</a></td><td>' + esc(team.gp || "—") + '</td><td>' + esc(team.gp ? team.wins : "—") +
+        '</td><td>' + esc(team.gp ? team.losses : "—") + '</td><td>' + esc(team.pct) + '</td><td>' + esc(team.gb) +
+        '</td><td>' + esc(team.home) + '</td><td>' + esc(team.away) + '</td><td>' + esc(team.gp ? team.pf : "—") +
+        '</td><td>' + esc(team.gp ? team.pa : "—") + '</td><td>' + esc(team.gp ? (team.diff>0?"+":"")+team.diff : "—") +
+        '</td><td>' + esc(team.streak) + '</td><td>' + esc(team.l10) + '</td></tr>').join("");
+    } catch (error) {
+      body.innerHTML = '<tr><td colspan="13">' + esc(error.message) + '</td></tr>';
+    }
+  }
+
+  function resultList(games) {
+    if (!games.length) return empty("No official game results have been published yet.");
+    return '<div class="results-list">' + games.map(game =>
+      '<article style="display:flex;justify-content:space-between;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid #292929">' +
+      '<div><b>DAY ' + esc(game.game_day) + '</b><div style="font-size:12px;color:#aaa">' +
+      esc(game.away_name) + ' at ' + esc(game.home_name) + '</div></div>' +
+      '<b style="white-space:nowrap">' + esc(game.away_score) + ' – ' + esc(game.home_score) + '</b></article>'
+    ).join("") + "</div>";
+  }
+
+  async function loadSchedule() {
+    const panels = $$(".panel");
+    if (panels.length < 2) return;
+    try {
+      const data = await api("/api/public/schedule");
+      const games = data.games || [];
+      const completed = games.filter(game => game.status === "final");
+      const upcoming = games.filter(game => game.status === "scheduled").sort((a,b)=>a.game_day-b.game_day);
+      panels[0].innerHTML = "<h2>Latest results</h2>" + resultList(completed.slice().reverse().slice(0,20));
+      panels[1].innerHTML = "<h2>Upcoming games</h2>" + (upcoming.length
+        ? '<div class="results-list">' + upcoming.map(game =>
+          '<article style="display:flex;justify-content:space-between;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid #292929">' +
+          '<div><b>DAY ' + esc(game.game_day) + '</b><div style="font-size:12px;color:#aaa">' + esc(game.away_name) + ' at ' + esc(game.home_name) +
+          '</div></div><span class="status">SCHEDULED</span></article>').join("") + '</div>'
+        : empty("No future fixtures are available in the current Hoop Land import."));
+      if (panels[2]) {
+        const byDay = new Map();
+        games.forEach(game => {
+          const value = byDay.get(game.game_day) || {final:0,scheduled:0};
+          if (game.status === "final") value.final++;
+          else value.scheduled++;
+          byDay.set(game.game_day,value);
+        });
+        const days = [...byDay.entries()].sort((a,b)=>a[0]-b[0]);
+        const tbody = $("tbody",panels[2]);
+        if (tbody) tbody.innerHTML = days.map(([day,count])=>'<tr><td>Day ' + esc(day) + '</td><td>' +
+          (count.final ? 'Completed' : 'Scheduled') + '</td><td>' + esc(count.final) + ' final · ' + esc(count.scheduled) + ' upcoming</td></tr>').join("") ||
+          '<tr><td colspan="3">No imported game days</td></tr>';
+      }
+    } catch (error) {
+      panels[0].innerHTML = "<h2>Latest results</h2>" + empty(error.message);
+    }
+  }
+
+  async function loadStats(category = "pts") {
+    const rows = $("#leaderRows");
+    if (!rows) return;
+    try {
+      const data = await api("/api/public/stats?stat=" + encodeURIComponent(category));
+      const title = $("#leaderTitle");
+      const description = $("#leaderDescription");
+      const heading = $("#valueHeading");
+      if (title) title.textContent = data.title || "Player leaders";
+      if (heading) heading.textContent = data.label || statLabel(category);
+      if (description) description.textContent = "Official player averages and totals calculated from imported box scores.";
+      rows.innerHTML = data.rows?.length ? data.rows.map((player,index) =>
+        '<tr><td>' + (index+1) + '</td><td><b>' + esc(player.player_name) + '</b></td><td>' + esc(player.team) +
+        '</td><td>' + esc(player.gp) + '</td><td>' + esc(player.display) + '</td></tr>'
+      ).join("") : '<tr class="empty-row"><td colspan="5"><strong>No player stats published yet</strong>Player box scores will populate this leaderboard after a validated import.</td></tr>';
+    } catch (error) {
+      rows.innerHTML = '<tr class="empty-row"><td colspan="5">' + esc(error.message) + '</td></tr>';
+    }
+  }
+
+  async function loadTeam() {
+    const nameHeading = $("#name");
+    if (!nameHeading) return;
+    const requested = new URLSearchParams(location.search).get("team") || "";
+    try {
+      const data = await api("/api/public/team?team=" + encodeURIComponent(requested));
+      const team = data.team;
+      const record = data.record || {};
+      nameHeading.textContent = team.name;
+      document.title = team.name + " | ABL";
+      const logo = $("#team-logo");
+      if (logo) { logo.src = teamLogo(team.logo_code); logo.alt = team.name + " logo"; }
+      const recordCells = $$(".record-grid .record b");
+      [record.wins,record.losses,record.pct,record.pf,record.pa].forEach((value,index)=>{
+        if (recordCells[index]) recordCells[index].textContent = value === undefined ? "—" : value;
+      });
+      const panels = $$(".profile-grid .panel");
+      if (panels[0]) {
+        panels[0].innerHTML = "<h2>Roster</h2>" + (data.roster.length
+          ? '<div class="table-scroll"><table style="min-width:320px"><thead><tr><th>PLAYER</th><th>POS</th></tr></thead><tbody>' +
+            data.roster.map(player=>'<tr><td>' + esc(player.display_name) + '</td><td>' + esc(player.position || "—") + '</td></tr>').join("") +
+            '</tbody></table></div>'
+          : empty("No roster has been imported for this team yet."));
+      }
+      if (panels[1]) panels[1].innerHTML = "<h2>Conference & division</h2>" + empty("Conference and division assignments have not been finalized.");
+      if (panels[2]) panels[2].innerHTML = "<h2>Team statistics</h2>" +
+        '<div class="rows"><div class="item"><span>Points per game</span><b>' + esc(record.gp ? fmt(record.pf/record.gp) : "—") +
+        '</b></div><div class="item"><span>Points allowed per game</span><b>' + esc(record.gp ? fmt(record.pa/record.gp) : "—") +
+        '</b></div><div class="item"><span>Point differential</span><b>' + esc(record.gp ? record.diff : "—") + '</b></div></div>';
+      if (panels[3]) panels[3].innerHTML = "<h2>Schedule & results</h2>" + resultList(data.games || []);
+    } catch (error) {
+      nameHeading.textContent = "Team not found";
+      const logo = $("#team-logo");
+      if (logo) logo.style.display = "none";
+    }
+  }
+
+  async function loadCommissioner() {
+    const form = $("#importForm");
+    if (!form) return;
+    const message = $("#importMessage");
+    const submit = $("#importSubmit");
+    const input = $("#seasonFile");
+    let importsEnabled = false;
+    const status = $("#importStatus");
+    const say = (text, type) => {
+      if (!message) return;
+      message.hidden = false;
+      message.textContent = text;
+      message.dataset.status = type || "info";
+    };
+    const update = async () => {
+      const data = await api("/api/commissioner/status");
+      importsEnabled = data.importEnabled === true;
+      if (input) input.disabled = !importsEnabled;
+      if (submit) { submit.disabled = !importsEnabled; submit.textContent = importsEnabled ? "VALIDATE & PUBLISH SEASON FILE" : "IMPORT LOCKED · REAL SAVE TEST REQUIRED"; }
+      if (!importsEnabled) say("Season imports are locked until the parser is verified against a real ABL Hoop Land save. The public website and dashboard remain available; no upload will be published yet.","info");
+      const cards = {
+        publishedGames:data.games,
+        rosterPlayers:data.players,
+        importCount:data.imports,
+        seasonDay:data.state ? "DAY " + data.state.current_day : "—"
+      };
+      for (const [id,value] of Object.entries(cards)) {
+        const el = $("#" + id);
+        if (el) el.textContent = value;
+      }
+      if (status) status.textContent = data.state ? "ACTIVE · " + data.state.league_name : "WAITING FOR FIRST VALID IMPORT";
+      const history = $("#importHistory");
+      if (history) history.innerHTML = data.history.length ? data.history.map(item =>
+        '<div class="item"><span>' + esc(item.file_name) + '<small style="display:block;color:#777">Day ' + esc(item.season_day) +
+        ' · ' + esc(item.imported_at) + '</small></span><span class="status">' + esc(item.games_added) + ' new / ' +
+        esc(item.games_updated) + ' corrected</span></div>'
+      ).join("") : '<div class="empty">No season files have been imported yet.</div>';
+    };
+    try { await update(); }
+    catch (error) { say("Dashboard data could not load: " + error.message,"error"); }
+
+    if (input) input.addEventListener("change", () => {
+      const file = input.files?.[0];
+      const preview = $("#filePreview");
+      if (!preview) return;
+      preview.hidden = !file;
+      preview.textContent = file ? file.name + " · " + file.size.toLocaleString() + " bytes" : "";
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const file = input?.files?.[0];
+      if (!importsEnabled) { say("Season imports are locked until a real Hoop Land save has been tested.","error"); return; }
+      if (!file) { say("Choose a Hoop Land save file first.","error"); return; }
+      submit.disabled = true;
+      submit.textContent = "VALIDATING…";
+      say("Reading the season file. Nothing is published until every validation check passes.","info");
+      try {
+        const formData = new FormData();
+        formData.append("file",file,file.name);
+        const data = await api("/api/commissioner/import",{method:"POST",body:formData});
+        say(data.message + " Day " + data.seasonDay + ". " + data.gamesAdded + " new games; " +
+          data.gamesUpdated + " corrected games; " + data.playerBoxScores + " player box scores.","success");
+        form.reset();
+        const preview = $("#filePreview");
+        if (preview) { preview.hidden=true; preview.textContent=""; }
+        await update();
+      } catch (error) {
+        const payload = error.payload || {};
+        say(payload.status === "duplicate" ? payload.message : error.message,"error");
+      } finally {
+        submit.disabled = !importsEnabled;
+        submit.textContent = importsEnabled ? "VALIDATE & PUBLISH SEASON FILE" : "IMPORT LOCKED · REAL SAVE TEST REQUIRED";
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const path = location.pathname.toLowerCase();
+    if (path.endsWith("/index.html") || path === "/") loadHome();
+    if (path.endsWith("/standings.html")) loadStandings();
+    if (path.endsWith("/schedule.html")) loadSchedule();
+    if (path.endsWith("/stats.html")) {
+      loadStats("pts");
+      $$("#categoryList [data-stat]").forEach(button => button.addEventListener("click",()=>loadStats(button.dataset.stat)));
+    }
+    if (path.endsWith("/team.html")) loadTeam();
+    if (path.endsWith("/commissioner.html")) loadCommissioner();
+  });
+})();
