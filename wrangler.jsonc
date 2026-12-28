@@ -10,7 +10,9 @@
       "/commissioner.html",
       "/commissioner-login",
       "/commissioner-logout",
-      "/api/*"
+      "/api/*",
+      "/abl-data.js",
+      "/team.html"
     ]
   },
   "d1_databases": [
