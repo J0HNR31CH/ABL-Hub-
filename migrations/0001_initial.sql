@@ -43,13 +43,14 @@ CREATE TABLE IF NOT EXISTS games (
   game_date TEXT,
   home_team_id TEXT NOT NULL REFERENCES teams(id),
   away_team_id TEXT NOT NULL REFERENCES teams(id),
-  home_score INTEGER NOT NULL CHECK(home_score >= 0),
-  away_score INTEGER NOT NULL CHECK(away_score >= 0),
-  status TEXT NOT NULL DEFAULT 'final',
+  home_score INTEGER,
+  away_score INTEGER,
+  status TEXT NOT NULL DEFAULT 'final' CHECK(status IN ('scheduled','final')),
   source_hash TEXT NOT NULL,
   raw_json TEXT,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CHECK(home_team_id <> away_team_id)
+  CHECK(home_team_id <> away_team_id),
+  CHECK((status='scheduled' AND home_score IS NULL AND away_score IS NULL) OR (status='final' AND home_score IS NOT NULL AND away_score IS NOT NULL))
 );
 
 CREATE INDEX IF NOT EXISTS idx_games_day ON games(season_key, game_day);
@@ -114,8 +115,8 @@ CREATE TABLE IF NOT EXISTS import_stage_games (
   game_date TEXT,
   home_team_id TEXT NOT NULL,
   away_team_id TEXT NOT NULL,
-  home_score INTEGER NOT NULL,
-  away_score INTEGER NOT NULL,
+  home_score INTEGER,
+  away_score INTEGER,
   status TEXT NOT NULL,
   source_hash TEXT NOT NULL,
   PRIMARY KEY(import_hash,game_id)
