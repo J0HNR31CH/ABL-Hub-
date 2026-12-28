@@ -19,5 +19,6 @@ jobs:
           node --check src/index.js
           node --check src/hoopland.js
           node --check abl-data.js
+          node --test tests/*.test.js
       - name: Validate Wrangler configuration and bundle
         run: npx --yes wrangler@4 deploy --dry-run
