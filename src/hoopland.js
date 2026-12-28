@@ -429,7 +429,7 @@ export async function parseHoopLandUpload(bytes, filename) {
       ? "source:" + game.sourceId
       : [game.day, game.homeTeamId, game.awayTeamId].join(":");
     const previous = deduped.get(key);
-    if (!previous || game.stats.length > previous.stats.length) deduped.set(key, game);
+    if (!previous || (game.status === "final" && previous.status !== "final") || game.stats.length > previous.stats.length) deduped.set(key, game);
   }
   const games = [...deduped.values()];
   const day = findSeasonDay(root, games);
