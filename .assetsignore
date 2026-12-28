@@ -5,4 +5,4 @@ package-lock.json
 node_modules/**
 .git/**
 migrations/**
- .github/**
+.github/**
