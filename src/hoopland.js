@@ -374,7 +374,7 @@ function findSeasonDay(root, games) {
 export async function parseHoopLandUpload(bytes, filename) {
   if (!(bytes instanceof Uint8Array)) bytes = new Uint8Array(bytes);
   if (bytes.byteLength < 2 || bytes.byteLength > 25 * 1024 * 1024) {
-    throw new Error("The upload must be a file between 2 bytes and 15 MB.");
+    throw new Error("The upload must be a file between 2 bytes and 25 MB.");
   }
   const fileHash = await sha256Hex(bytes);
   let saveText = "";
