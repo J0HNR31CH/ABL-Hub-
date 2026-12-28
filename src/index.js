@@ -384,19 +384,25 @@ async function importSeasonFile(request, env) {
         FROM import_stage_stats WHERE import_hash=?`).bind(parsed.fileHash)
     ];
     if (parsed.players.length) {
-      // Keep commissioner-added players across imports unless the save now includes that player.
+      // Carry manual headshots onto the matching player imported from Hoop Land.
+      commit.push(env.DB.prepare(`UPDATE import_stage_players SET image_data=(
+        SELECT p.image_data FROM players p
+        WHERE p.id LIKE 'manual:%' AND p.team_id=import_stage_players.team_id
+          AND LOWER(TRIM(p.display_name))=LOWER(TRIM(import_stage_players.display_name))
+          AND p.image_data IS NOT NULL LIMIT 1
+      ) WHERE import_hash=?`).bind(parsed.fileHash));
       commit.push(env.DB.prepare(`DELETE FROM players WHERE id LIKE 'manual:%' AND EXISTS (
         SELECT 1 FROM import_stage_players s
         WHERE s.import_hash=? AND s.team_id=players.team_id
           AND LOWER(TRIM(s.display_name))=LOWER(TRIM(players.display_name))
       )`).bind(parsed.fileHash));
       commit.push(env.DB.prepare("DELETE FROM players WHERE id NOT LIKE 'manual:%'"));
-      commit.push(env.DB.prepare(`INSERT INTO players(id,team_id,display_name,first_name,last_name,position,jersey_number,updated_at)
-        SELECT player_id,team_id,display_name,first_name,last_name,position,jersey_number,?
+      commit.push(env.DB.prepare(`INSERT INTO players(id,team_id,display_name,first_name,last_name,position,jersey_number,image_data,updated_at)
+        SELECT player_id,team_id,display_name,first_name,last_name,position,jersey_number,image_data,?
         FROM import_stage_players WHERE import_hash=? AND 1=1
         ON CONFLICT(id) DO UPDATE SET team_id=excluded.team_id,display_name=excluded.display_name,
         first_name=excluded.first_name,last_name=excluded.last_name,position=excluded.position,
-        jersey_number=excluded.jersey_number,updated_at=excluded.updated_at`).bind(now,parsed.fileHash));
+        jersey_number=excluded.jersey_number,image_data=COALESCE(excluded.image_data,players.image_data),updated_at=excluded.updated_at`).bind(now,parsed.fileHash));
     }
     commit.push(env.DB.prepare(`INSERT INTO league_state(id,league_name,season_key,season_year,current_day,league_type,updated_at)
       VALUES(1,?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET league_name=excluded.league_name,
@@ -438,7 +444,7 @@ async function listCommissionerPlayers(db, url) {
   }
   const filter = where.join(" AND ");
   const [rows,count] = await Promise.all([
-    db.prepare(`SELECT p.id,p.team_id,p.display_name,p.first_name,p.last_name,p.position,p.jersey_number,p.updated_at,
+    db.prepare(`SELECT p.id,p.team_id,p.display_name,p.first_name,p.last_name,p.position,p.jersey_number,p.image_data,p.updated_at,
       t.name AS team_name,t.abbr AS team_abbr
       FROM players p JOIN teams t ON t.id=p.team_id
       WHERE ${filter} ORDER BY p.display_name COLLATE NOCASE LIMIT 100`).bind(...values).all(),
@@ -459,6 +465,10 @@ async function createCommissionerPlayer(request, db, url) {
   const teamId = String(body.teamId || "").trim();
   const position = String(body.position || "").trim().toUpperCase();
   const jerseyNumber = String(body.jerseyNumber ?? "").trim();
+  const imageData = String(body.imageData || "").trim();
+  if (imageData && (imageData.length > 80000 || !/^data:image\\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(imageData))) {
+    return json({error:"Player photos must be JPG, PNG or WebP and no larger than the resized photo limit."},400);
+  }
   if (!displayName || displayName.length > 80) return json({error:"Enter a player name between 1 and 80 characters."},400);
   if (!teamId || teamId.length > 80) return json({error:"Select an ABL team."},400);
   if (position.length > 12) return json({error:"Position must be 12 characters or fewer."},400);
@@ -475,11 +485,11 @@ async function createCommissionerPlayer(request, db, url) {
   const lastName = String(body.lastName || parts.join(" ")).trim().slice(0,40);
   const id = "manual:" + crypto.randomUUID();
   const now = new Date().toISOString();
-  await db.prepare(`INSERT INTO players(id,team_id,display_name,first_name,last_name,position,jersey_number,updated_at)
-    VALUES(?,?,?,?,?,?,?,?)`).bind(id,teamId,displayName,firstName,lastName,position||null,jerseyNumber||null,now).run();
+  await db.prepare(`INSERT INTO players(id,team_id,display_name,first_name,last_name,position,jersey_number,image_data,updated_at)
+    VALUES(?,?,?,?,?,?,?,?,?)`).bind(id,teamId,displayName,firstName,lastName,position||null,jerseyNumber||null,imageData||null,now).run();
   return json({message:"Player added to the ABL player database.",player:{
     id,team_id:teamId,display_name:displayName,first_name:firstName,last_name:lastName,
-    position:position||null,jersey_number:jerseyNumber||null,team_name:team.name,team_abbr:team.abbr,updated_at:now
+    position:position||null,jersey_number:jerseyNumber||null,image_data:imageData||null,team_name:team.name,team_abbr:team.abbr,updated_at:now
   }},201);
 }
 
