@@ -126,14 +126,27 @@
     try {
       const data = await api("/api/public/schedule");
       const games = data.games || [];
-      panels[0].innerHTML = "<h2>Latest results</h2>" + resultList(games.slice(0,20));
-      panels[1].innerHTML = "<h2>Upcoming games</h2>" + empty("No future fixtures are available in the current Hoop Land import. Completed results are shown above.");
+      const completed = games.filter(game => game.status === "final");
+      const upcoming = games.filter(game => game.status === "scheduled").sort((a,b)=>a.game_day-b.game_day);
+      panels[0].innerHTML = "<h2>Latest results</h2>" + resultList(completed.slice().reverse().slice(0,20));
+      panels[1].innerHTML = "<h2>Upcoming games</h2>" + (upcoming.length
+        ? '<div class="results-list">' + upcoming.map(game =>
+          '<article style="display:flex;justify-content:space-between;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid #292929">' +
+          '<div><b>DAY ' + esc(game.game_day) + '</b><div style="font-size:12px;color:#aaa">' + esc(game.away_name) + ' at ' + esc(game.home_name) +
+          '</div></div><span class="status">SCHEDULED</span></article>').join("") + '</div>'
+        : empty("No future fixtures are available in the current Hoop Land import."));
       if (panels[2]) {
         const byDay = new Map();
-        games.forEach(game => byDay.set(game.game_day,(byDay.get(game.game_day)||0)+1));
+        games.forEach(game => {
+          const value = byDay.get(game.game_day) || {final:0,scheduled:0};
+          if (game.status === "final") value.final++;
+          else value.scheduled++;
+          byDay.set(game.game_day,value);
+        });
         const days = [...byDay.entries()].sort((a,b)=>a[0]-b[0]);
         const tbody = $("tbody",panels[2]);
-        if (tbody) tbody.innerHTML = days.map(([day,count])=>'<tr><td>Day ' + esc(day) + '</td><td>Completed</td><td>' + esc(count) + ' games</td></tr>').join("") ||
+        if (tbody) tbody.innerHTML = days.map(([day,count])=>'<tr><td>Day ' + esc(day) + '</td><td>' +
+          (count.final ? 'Completed' : 'Scheduled') + '</td><td>' + esc(count.final) + ' final · ' + esc(count.scheduled) + ' upcoming</td></tr>').join("") ||
           '<tr><td colspan="3">No imported game days</td></tr>';
       }
     } catch (error) {
