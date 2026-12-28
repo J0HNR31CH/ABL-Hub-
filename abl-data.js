@@ -194,7 +194,10 @@
       if (panels[0]) {
         panels[0].innerHTML = "<h2>Roster</h2>" + (data.roster.length
           ? '<div class="table-scroll"><table style="min-width:320px"><thead><tr><th>PLAYER</th><th>POS</th></tr></thead><tbody>' +
-            data.roster.map(player=>'<tr><td>' + esc(player.display_name) + '</td><td>' + esc(player.position || "—") + '</td></tr>').join("") +
+            data.roster.map(player=>'<tr><td><span class="roster-player">' +
+              (player.image_data ? '<img src="' + esc(player.image_data) + '" alt="" loading="lazy">' :
+                '<span class="roster-fallback">' + esc((player.display_name || "?").slice(0,1).toUpperCase()) + '</span>') +
+              '<b>' + esc(player.display_name) + '</b></span></td><td>' + esc(player.position || "—") + '</td></tr>').join("") +
             '</tbody></table></div>'
           : empty("No roster has been imported for this team yet."));
       }
@@ -211,6 +214,39 @@
     }
   }
 
+  function makePlayerImageData(file) {
+    return new Promise((resolve,reject) => {
+      if (!file) { resolve(""); return; }
+      if (!["image/jpeg","image/png","image/webp"].includes(file.type)) { reject(new Error("Choose a JPG, PNG or WebP image.")); return; }
+      if (file.size > 5 * 1024 * 1024) { reject(new Error("Choose an image smaller than 5 MB.")); return; }
+      const objectUrl = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        try {
+          const scale = Math.min(1,256 / Math.max(image.naturalWidth,image.naturalHeight));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1,Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1,Math.round(image.naturalHeight * scale));
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("This browser cannot process the player image.");
+          context.fillStyle = "#111"; context.fillRect(0,0,canvas.width,canvas.height);
+          context.drawImage(image,0,0,canvas.width,canvas.height);
+          let data = "";
+          for (const quality of [0.78,0.68,0.58,0.48,0.38]) {
+            data = canvas.toDataURL("image/webp",quality);
+            if (!data.startsWith("data:image/webp")) data = canvas.toDataURL("image/jpeg",quality);
+            if (data.length <= 80000) break;
+          }
+          if (!data || data.length > 80000) throw new Error("That photo is too detailed to save. Choose another image.");
+          resolve(data);
+        } catch (error) { reject(error); }
+      };
+      image.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error("The selected image could not be opened.")); };
+      image.src = objectUrl;
+    });
+  }
+
   function initPlayerManagement() {
     const panel = $("#playerManagement");
     if (!panel) return;
@@ -223,6 +259,12 @@
     const count = $("#playerCount");
     const formMessage = $("#playerFormMessage");
     const saveButton = $("#saveNewPlayer");
+    const imageInput = $("#newPlayerImage");
+    const imagePreview = $("#newPlayerImagePreview");
+    const imagePreviewImg = $("#newPlayerImagePreviewImg");
+    const imagePreviewText = $("#newPlayerImagePreviewText");
+    let preparedImageData = "";
+    let imageReady = Promise.resolve("");
     let requestNumber = 0;
     let debounce = null;
 
@@ -247,9 +289,12 @@
         const players = data.players || [];
         if (!results) return;
         results.innerHTML = players.length ? players.map(player =>
-          '<div class="player-row"><div><div class="player-name">' + esc(player.display_name) + '</div>' +
+          '<div class="player-row"><div class="player-row-main">' +
+          (player.image_data ? '<img class="player-avatar" src="' + esc(player.image_data) + '" alt="" loading="lazy">' :
+            '<span class="player-avatar-fallback">' + esc((player.display_name || "?").slice(0,1).toUpperCase()) + '</span>') +
+          '<div class="player-text"><div class="player-name">' + esc(player.display_name) + '</div>' +
           '<div class="player-meta">' + esc(player.team_name) + ' · ' + esc(player.position || "Position not set") +
-          (player.jersey_number !== null && player.jersey_number !== "" ? ' · #' + esc(player.jersey_number) : '') + '</div></div>' +
+          (player.jersey_number !== null && player.jersey_number !== "" ? ' · #' + esc(player.jersey_number) : '') + '</div></div></div>' +
           '<span class="player-source">' + (String(player.id).startsWith("manual:") ? "MANUAL" : "IMPORTED") + '</span></div>'
         ).join("") : '<div class="player-empty">' + (query || team ? "No matching players found." : "No players have been added yet. Use ADD NEW PLAYER to create the first record.") + '</div>';
         if (data.total > players.length) {
@@ -270,9 +315,26 @@
       if (!addForm.hidden) $("#newPlayerName")?.focus();
     });
     if (cancelButton && addForm) cancelButton.addEventListener("click",() => {
-      addForm.reset();
-      addForm.hidden = true;
+      addForm.reset(); addForm.hidden = true; preparedImageData = ""; imageReady = Promise.resolve("");
+      if (imagePreview) imagePreview.hidden = true;
+      if (imagePreviewImg) imagePreviewImg.removeAttribute("src");
       if (formMessage) formMessage.hidden = true;
+    });
+    if (imageInput) imageInput.addEventListener("change",() => {
+      const file = imageInput.files?.[0]; preparedImageData = "";
+      if (!file) { imageReady = Promise.resolve(""); if (imagePreview) imagePreview.hidden = true; return; }
+      if (imagePreviewText) imagePreviewText.textContent = "Preparing photo…";
+      if (imagePreview) imagePreview.hidden = false;
+      imageReady = makePlayerImageData(file).then(data => {
+        preparedImageData = data;
+        if (imagePreviewImg) imagePreviewImg.src = data;
+        if (imagePreviewText) imagePreviewText.textContent = "Photo ready · resized thumbnail";
+        return data;
+      }).catch(error => {
+        if (imagePreview) imagePreview.hidden = true;
+        showFormMessage(error.message,"error");
+        return "";
+      });
     });
     if (addForm) addForm.addEventListener("submit",async event => {
       event.preventDefault();
@@ -280,17 +342,22 @@
         displayName:$("#newPlayerName")?.value || "",
         teamId:$("#newPlayerTeam")?.value || "",
         position:$("#newPlayerPosition")?.value || "",
-        jerseyNumber:$("#newPlayerNumber")?.value || ""
+        jerseyNumber:$("#newPlayerNumber")?.value || "",
+        imageData:preparedImageData
       };
       if (saveButton) { saveButton.disabled = true; saveButton.textContent = "SAVING…"; }
       try {
+        if (imageInput?.files?.length) { await imageReady; if (!preparedImageData) throw new Error("The selected player image could not be prepared. Choose another photo."); }
+        payload.imageData = preparedImageData;
         const data = await api("/api/commissioner/players",{
           method:"POST",
           headers:{"Content-Type":"application/json"},
           body:JSON.stringify(payload)
         });
         showFormMessage(data.message || "Player added.", "success");
-        addForm.reset();
+        addForm.reset(); preparedImageData = ""; imageReady = Promise.resolve("");
+        if (imagePreview) imagePreview.hidden = true;
+        if (imagePreviewImg) imagePreviewImg.removeAttribute("src");
         await search();
       } catch (error) {
         showFormMessage(error.message,"error");
