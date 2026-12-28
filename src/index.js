@@ -466,7 +466,10 @@ async function createCommissionerPlayer(request, db, url) {
   const position = String(body.position || "").trim().toUpperCase();
   const jerseyNumber = String(body.jerseyNumber ?? "").trim();
   const imageData = String(body.imageData || "").trim();
-  if (imageData && (imageData.length > 80000 || !/^data:image\\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(imageData))) {
+  const allowedImagePrefix = ["data:image/webp;base64,","data:image/jpeg;base64,","data:image/png;base64,"]
+    .some(prefix => imageData.startsWith(prefix));
+  const imagePayload = imageData.split(",")[1] || "";
+  if (imageData && (imageData.length > 80000 || !allowedImagePrefix || !/^[A-Za-z0-9+/]+={0,2}$/.test(imagePayload))) {
     return json({error:"Player photos must be JPG, PNG or WebP and no larger than the resized photo limit."},400);
   }
   if (!displayName || displayName.length > 80) return json({error:"Enter a player name between 1 and 80 characters."},400);
