@@ -155,8 +155,11 @@ function playerStatObject(player) {
   const ftm = value(["FTM", "ftm", "freeThrowsMade"]);
   const fta = value(["FTA", "fta", "freeThrowsAttempted"]);
   const rawMinutes = firstValue(source, ["MIN", "min", "minutes", "MINUTES"]);
-  const minutes = typeof rawMinutes === "string" && rawMinutes.includes(":")
-    ? rawMinutes.split(":").reduce((total,part,index,parts)=>total+(Number(part)||0)/Math.pow(60,parts.length-index-1),0)
+  const minuteParts = typeof rawMinutes === "string" && rawMinutes.includes(":")
+    ? rawMinutes.split(":").map((part) => Number(part))
+    : [];
+  const minutes = minuteParts.length === 2 && minuteParts.every(Number.isFinite)
+    ? Math.max(0, minuteParts[0] + minuteParts[1] / 60)
     : number(rawMinutes) ?? 0;
   const categories = [points, rebounds, assists, steals, blocks];
   const doubleDouble = categories.filter((v) => v >= 10).length >= 2 ? 1 : 0;
