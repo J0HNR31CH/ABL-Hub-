@@ -240,6 +240,7 @@ async function playerLeaders(db, category) {
 }
 
 async function publicApi(request, env, url) {
+  if (request.method !== "GET") return json({error:"Method not allowed."},405,{"Allow":"GET"});
   if (!env.DB) return json({error:"League database is not connected yet."},503);
   const path = url.pathname;
   if (path === "/api/public/state") {
@@ -393,7 +394,7 @@ async function importSeasonFile(request, env) {
     }
     commit.push(env.DB.prepare(`INSERT INTO league_state(id,league_name,season_key,season_year,current_day,league_type,updated_at)
       VALUES(1,?,?,?,?,0,?) ON CONFLICT(id) DO UPDATE SET league_name=excluded.league_name,
-      season_key=excluded.season_key,season_year=excluded.season_year,current_day=excluded.current_day,
+      season_key=excluded.season_key,season_year=excluded.season_year,current_day=MAX(league_state.current_day,excluded.current_day),
       league_type=excluded.league_type,updated_at=excluded.updated_at`)
       .bind(parsed.leagueName,parsed.seasonKey,parsed.seasonYear,Math.max(parsed.day,Number(current?.current_day||0)),now));
     commit.push(env.DB.prepare(`INSERT INTO imports(file_hash,file_name,season_key,season_day,status,message,games_added,games_updated,players_updated)
