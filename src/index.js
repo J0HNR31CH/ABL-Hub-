@@ -284,7 +284,7 @@ async function publicApi(request, env, url) {
   return json({error:"Endpoint not found."},404);
 }
 
-async function commissionerStatus(db) {
+async function commissionerStatus(db, env) {
   const [state,games,players,imports,latest] = await Promise.all([
     db.prepare("SELECT * FROM league_state WHERE id=1").first(),
     db.prepare("SELECT COUNT(*) AS count FROM games WHERE status='final'").first(),
@@ -292,7 +292,7 @@ async function commissionerStatus(db) {
     db.prepare("SELECT COUNT(*) AS count FROM imports WHERE status='published'").first(),
     db.prepare("SELECT * FROM imports ORDER BY id DESC LIMIT 8").all()
   ]);
-  return {state:state||null,games:Number(games?.count||0),players:Number(players?.count||0),imports:Number(imports?.count||0),history:latest.results||[]};
+  return {state:state||null,games:Number(games?.count||0),players:Number(players?.count||0),imports:Number(imports?.count||0),history:latest.results||[],importEnabled:env.IMPORTS_ENABLED === "true"};
 }
 
 async function importSeasonFile(request, env) {
@@ -419,13 +419,14 @@ async function importSeasonFile(request, env) {
 async function handleCommissionerApi(request, env, url) {
   if (!env.DB) return json({error:"League database is not configured."},503);
   if (url.pathname === "/api/commissioner/status" && request.method === "GET") {
-    return json(await commissionerStatus(env.DB));
+    return json(await commissionerStatus(env.DB,env));
   }
   if (url.pathname === "/api/commissioner/imports" && request.method === "GET") {
     const rows = await env.DB.prepare("SELECT * FROM imports ORDER BY id DESC LIMIT 50").all();
     return json({imports:rows.results||[]});
   }
   if (url.pathname === "/api/commissioner/import" && request.method === "POST") {
+    if (env.IMPORTS_ENABLED !== "true") return json({error:"Season imports are locked until the parser is verified against a real ABL Hoop Land save. No data was changed."},503);
     if (request.headers.get("Origin") !== url.origin) return json({error:"Forbidden."},403);
     return importSeasonFile(request,env);
   }
