@@ -55,7 +55,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px
 <div class="live-status" id="importStatus">PRIVATE BUILD · AWAITING DEPLOYMENT</div>
 </div></section>
 <main class="wrap">
-<div class="notice"><strong>DEPLOYMENT CHECK REQUIRED</strong>This build includes server-side Commissioner authentication and a database-backed importer. It is not live until the Worker is deployed and its private password secrets are configured. Do not upload real season files to the production site until that check is complete.</div>
+<div class="notice"><strong>DEPLOYMENT CHECK REQUIRED</strong>Commissioner login is server-side and the league database is connected. Season imports remain locked until the importer is verified against a real ABL Hoop Land save. This prevents unverified data from being published.</div>
 <div class="metrics">
 <div class="metric"><span>ABL franchises</span><strong>16</strong></div>
 <div class="metric"><span>Games published</span><strong id="publishedGames">—</strong></div>
@@ -76,7 +76,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px
 <button id="importSubmit" class="primary" type="submit">VALIDATE & PUBLISH SEASON FILE</button>
 <div id="importMessage" class="message" role="status" aria-live="polite" hidden></div>
 </form>
-<p class="muted" style="margin-top:14px">Valid files publish automatically after all checks pass. No manual approval is needed for a valid import.</p>
+<p class="muted" style="margin-top:14px">Once real-save parser verification is complete, valid files will publish automatically after all checks pass. No manual approval will be needed for a valid import.</p>
 </section>
 <section class="panel">
 <div class="panel-head"><h2>Import history</h2><span class="tag">Latest 8 uploads</span></div>
