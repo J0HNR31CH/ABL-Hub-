@@ -455,14 +455,14 @@ async function createCommissionerPlayer(request, db, url) {
   let body;
   try { body = await request.json(); }
   catch { return json({error:"The player details could not be read."},400); }
-  const displayName = String(body.displayName || body.name || "").trim().replace(/\\s+/g," ");
+  const displayName = String(body.displayName || body.name || "").trim().replace(/\s+/g," ");
   const teamId = String(body.teamId || "").trim();
   const position = String(body.position || "").trim().toUpperCase();
   const jerseyNumber = String(body.jerseyNumber ?? "").trim();
   if (!displayName || displayName.length > 80) return json({error:"Enter a player name between 1 and 80 characters."},400);
   if (!teamId || teamId.length > 80) return json({error:"Select an ABL team."},400);
   if (position.length > 12) return json({error:"Position must be 12 characters or fewer."},400);
-  if (jerseyNumber && (!/^\\d{1,2}$/.test(jerseyNumber) || Number(jerseyNumber)>99)) {
+  if (jerseyNumber && (!/^\d{1,2}$/.test(jerseyNumber) || Number(jerseyNumber)>99)) {
     return json({error:"Jersey number must be between 0 and 99."},400);
   }
   const team = await db.prepare("SELECT id,name,abbr FROM teams WHERE id=?").bind(teamId).first();
