@@ -141,7 +141,9 @@ function playerStatObject(player) {
     String(firstValue(source, ["displayName", "fullName", "name", "playerName"]) || "").trim();
   if (!name) return null;
   const points = value(["PTS", "pts", "points", "score"]);
-  const rebounds = value(["REB", "reb", "rebounds", "TREB", "trb", "totalRebounds"]);
+  const rebounds = firstNumber(source, ["REB", "reb", "rebounds", "TREB", "trb", "totalRebounds"]) ??
+    ((firstNumber(source, ["OREB", "ORE", "orb", "offensiveRebounds"]) ?? 0) +
+     (firstNumber(source, ["DREB", "DRE", "drb", "defensiveRebounds"]) ?? 0));
   const assists = value(["AST", "ast", "assists"]);
   const steals = value(["STL", "stl", "steals"]);
   const blocks = value(["BLK", "blk", "blocks"]);
@@ -152,11 +154,14 @@ function playerStatObject(player) {
   const tpa = value(["TPA", "3PA", "tpa", "threePointersAttempted"]);
   const ftm = value(["FTM", "ftm", "freeThrowsMade"]);
   const fta = value(["FTA", "fta", "freeThrowsAttempted"]);
-  const minutes = value(["MIN", "min", "minutes", "MINUTES"]);
+  const rawMinutes = firstValue(source, ["MIN", "min", "minutes", "MINUTES"]);
+  const minutes = typeof rawMinutes === "string" && rawMinutes.includes(":")
+    ? rawMinutes.split(":").reduce((total,part,index,parts)=>total+(Number(part)||0)/Math.pow(60,parts.length-index-1),0)
+    : number(rawMinutes) ?? 0;
   const categories = [points, rebounds, assists, steals, blocks];
   const doubleDouble = categories.filter((v) => v >= 10).length >= 2 ? 1 : 0;
   const tripleDouble = categories.filter((v) => v >= 10).length >= 3 ? 1 : 0;
-  const hasStats = ["PTS", "pts", "points", "AST", "ast", "REB", "reb", "STL", "stl", "BLK", "blk", "FGM", "fgm", "MIN", "min"].some((key) => source?.[key] !== undefined) ||
+  const hasStats = ["PTS", "pts", "points", "AST", "ast", "REB", "reb", "STL", "stl", "BLK", "blk", "FGM", "fgm", "OREB", "ORE", "DREB", "DRE", "MIN", "min"].some((key) => source?.[key] !== undefined) ||
     (source?.stats && typeof source.stats === "object");
   if (!hasStats) return null;
 
