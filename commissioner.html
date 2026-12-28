@@ -46,8 +46,8 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px
 <div class="notice"><strong>SETUP STATUS — NOT PRIVATE OR LIVE YET</strong>This is the dashboard interface prototype only. Authentication, secure storage, database writes, and the Hoop Land season-file parser have not been connected. Do not upload private files here yet.</div>
 <div class="grid">
 <div class="metric"><span>Teams</span><strong>16</strong></div>
-<div class="metric"><span>Games approved</span><strong>—</strong></div>
-<div class="metric"><span>Pending review</span><strong>—</strong></div>
+<div class="metric"><span>Games published</span><strong>—</strong></div>
+<div class="metric"><span>Import status</span><strong>—</strong></div>
 <div class="metric"><span>Season day</span><strong>—</strong></div>
 </div>
 <div class="columns">
@@ -55,22 +55,22 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px
 <section class="panel">
 <div class="panel-head"><h2>Season file importer</h2><span class="tag">Parser pending</span></div>
 <div class="drop"><strong>Select a Hoop Land season file</strong><p>File selection preview only. No file is uploaded or saved.</p><input id="seasonFile" type="file" accept=".json,.txt,.dat,.sav,.zip,application/json,text/plain,application/zip"><div id="filePreview" class="preview" hidden></div></div>
-<div style="margin-top:13px" class="muted">Planned behavior: detect the current day, add newly completed games, preserve earlier days, identify duplicates, then prepare results for Commissioner approval.</div>
+<div style="margin-top:13px" class="muted">Planned behavior: inspect the season identity and day inside the file; reject exact duplicates and outdated files; merge new games without losing earlier days; recalculate player stats and team standings; then automatically publish valid updates. If validation fails, publish nothing.</div>
 </section>
 <section class="panel">
-<div class="panel-head"><h2>Approval queue</h2><span class="tag">No data yet</span></div>
-<div class="rows"><div class="item"><span>No game results awaiting review</span><span class="status">Empty</span></div></div>
+<div class="panel-head"><h2>Import protection</h2><span class="tag">Validation rules</span></div>
+<div class="rows"><div class="item"><span>Duplicate-file detection</span><span class="status">Required</span></div></div>
 </section>
 </div>
 <div>
 <section class="panel">
 <div class="panel-head"><h2>League controls</h2><span class="tag">Planned</span></div>
 <div class="rows">
-<div class="item"><span>Team and roster management</span><span class="status">Not connected</span></div>
+<div class="item"><span>Season identity and game-day detection</span><span class="status">Not connected</span></div>
 <div class="item"><span>Game results</span><span class="status">Not connected</span></div>
 <div class="item"><span>Standings calculator</span><span class="status">Not connected</span></div>
 <div class="item"><span>Player statistics</span><span class="status">Not connected</span></div>
-<div class="item"><span>Transactions approval</span><span class="status">Not connected</span></div>
+<div class="item"><span>Automatic publishing after validation</span><span class="status">Not connected</span></div>
 </div>
 </section>
 <section class="panel">
@@ -80,7 +80,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px
 <div class="item"><span>2. Connect secure database</span><span class="status">Pending</span></div>
 <div class="item"><span>3. Inspect actual season-file structure</span><span class="status">Pending</span></div>
 <div class="item"><span>4. Build importer and duplicate checks</span><span class="status">Pending</span></div>
-<div class="item"><span>5. Recalculate standings and stats</span><span class="status">Pending</span></div>
+<div class="item"><span>5. Recalculate standings and player stats</span><span class="status">Pending</span></div><div class="item"><span>6. Automatically publish valid updates</span><span class="status">Pending</span></div>
 </div>
 </section>
 </div>
