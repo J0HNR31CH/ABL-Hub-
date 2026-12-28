@@ -384,7 +384,13 @@ async function importSeasonFile(request, env) {
         FROM import_stage_stats WHERE import_hash=?`).bind(parsed.fileHash)
     ];
     if (parsed.players.length) {
-      commit.push(env.DB.prepare("DELETE FROM players"));
+      // Keep commissioner-added players across imports unless the save now includes that player.
+      commit.push(env.DB.prepare(`DELETE FROM players WHERE id LIKE 'manual:%' AND EXISTS (
+        SELECT 1 FROM import_stage_players s
+        WHERE s.import_hash=? AND s.team_id=players.team_id
+          AND LOWER(TRIM(s.display_name))=LOWER(TRIM(players.display_name))
+      )`).bind(parsed.fileHash));
+      commit.push(env.DB.prepare("DELETE FROM players WHERE id NOT LIKE 'manual:%'"));
       commit.push(env.DB.prepare(`INSERT INTO players(id,team_id,display_name,first_name,last_name,position,jersey_number,updated_at)
         SELECT player_id,team_id,display_name,first_name,last_name,position,jersey_number,?
         FROM import_stage_players WHERE import_hash=? AND 1=1
@@ -416,10 +422,78 @@ async function importSeasonFile(request, env) {
   },201);
 }
 
+async function listCommissionerPlayers(db, url) {
+  const query = (url.searchParams.get("q") || "").trim().slice(0,80);
+  const teamId = (url.searchParams.get("team") || "").trim().slice(0,80);
+  const where = ["1=1"];
+  const values = [];
+  if (query) {
+    const like = "%" + query + "%";
+    where.push("(p.display_name LIKE ? COLLATE NOCASE OR COALESCE(p.first_name,'') LIKE ? COLLATE NOCASE OR COALESCE(p.last_name,'') LIKE ? COLLATE NOCASE)");
+    values.push(like,like,like);
+  }
+  if (teamId) {
+    where.push("p.team_id=?");
+    values.push(teamId);
+  }
+  const filter = where.join(" AND ");
+  const [rows,count] = await Promise.all([
+    db.prepare(`SELECT p.id,p.team_id,p.display_name,p.first_name,p.last_name,p.position,p.jersey_number,p.updated_at,
+      t.name AS team_name,t.abbr AS team_abbr
+      FROM players p JOIN teams t ON t.id=p.team_id
+      WHERE ${filter} ORDER BY p.display_name COLLATE NOCASE LIMIT 100`).bind(...values).all(),
+    db.prepare(`SELECT COUNT(*) AS count FROM players p WHERE ${filter}`).bind(...values).first()
+  ]);
+  return {players:rows.results||[],total:Number(count?.count||0),limit:100};
+}
+
+async function createCommissionerPlayer(request, db, url) {
+  if (request.headers.get("Origin") !== url.origin) return json({error:"Forbidden."},403);
+  if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) {
+    return json({error:"Send player details as JSON."},415);
+  }
+  let body;
+  try { body = await request.json(); }
+  catch { return json({error:"The player details could not be read."},400); }
+  const displayName = String(body.displayName || body.name || "").trim().replace(/\s+/g," ");
+  const teamId = String(body.teamId || "").trim();
+  const position = String(body.position || "").trim().toUpperCase();
+  const jerseyNumber = String(body.jerseyNumber ?? "").trim();
+  if (!displayName || displayName.length > 80) return json({error:"Enter a player name between 1 and 80 characters."},400);
+  if (!teamId || teamId.length > 80) return json({error:"Select an ABL team."},400);
+  if (position.length > 12) return json({error:"Position must be 12 characters or fewer."},400);
+  if (jerseyNumber && (!/^\d{1,2}$/.test(jerseyNumber) || Number(jerseyNumber)>99)) {
+    return json({error:"Jersey number must be between 0 and 99."},400);
+  }
+  const team = await db.prepare("SELECT id,name,abbr FROM teams WHERE id=?").bind(teamId).first();
+  if (!team) return json({error:"That team is not one of the 16 ABL franchises."},400);
+  const duplicate = await db.prepare("SELECT id,display_name FROM players WHERE team_id=? AND LOWER(TRIM(display_name))=LOWER(TRIM(?)) LIMIT 1")
+    .bind(teamId,displayName).first();
+  if (duplicate) return json({error:"A player with that name is already registered to " + team.name + "."},409);
+  const parts = displayName.split(/\s+/);
+  const firstName = String(body.firstName || parts.shift() || "").trim().slice(0,40);
+  const lastName = String(body.lastName || parts.join(" ")).trim().slice(0,40);
+  const id = "manual:" + crypto.randomUUID();
+  const now = new Date().toISOString();
+  await db.prepare(`INSERT INTO players(id,team_id,display_name,first_name,last_name,position,jersey_number,updated_at)
+    VALUES(?,?,?,?,?,?,?,?)`).bind(id,teamId,displayName,firstName,lastName,position||null,jerseyNumber||null,now).run();
+  return json({message:"Player added to the ABL player database.",player:{
+    id,team_id:teamId,display_name:displayName,first_name:firstName,last_name:lastName,
+    position:position||null,jersey_number:jerseyNumber||null,team_name:team.name,team_abbr:team.abbr,updated_at:now
+  }},201);
+}
+
 async function handleCommissionerApi(request, env, url) {
   if (!env.DB) return json({error:"League database is not configured."},503);
   if (url.pathname === "/api/commissioner/status" && request.method === "GET") {
     return json(await commissionerStatus(env.DB,env));
+  }
+  if (url.pathname === "/api/commissioner/players" && request.method === "GET") {
+    const data = await listCommissionerPlayers(env.DB,url);
+    return json(data);
+  }
+  if (url.pathname === "/api/commissioner/players" && request.method === "POST") {
+    return createCommissionerPlayer(request,env.DB,url);
   }
   if (url.pathname === "/api/commissioner/imports" && request.method === "GET") {
     const rows = await env.DB.prepare("SELECT * FROM imports ORDER BY id DESC LIMIT 50").all();

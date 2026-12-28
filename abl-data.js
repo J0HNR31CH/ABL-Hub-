@@ -211,6 +211,96 @@
     }
   }
 
+  function initPlayerManagement() {
+    const panel = $("#playerManagement");
+    if (!panel) return;
+    const searchInput = $("#playerSearch");
+    const teamFilter = $("#playerTeamFilter");
+    const addButton = $("#toggleAddPlayer");
+    const addForm = $("#addPlayerForm");
+    const cancelButton = $("#cancelAddPlayer");
+    const results = $("#playerResults");
+    const count = $("#playerCount");
+    const formMessage = $("#playerFormMessage");
+    const saveButton = $("#saveNewPlayer");
+    let requestNumber = 0;
+    let debounce = null;
+
+    const showFormMessage = (text,type) => {
+      if (!formMessage) return;
+      formMessage.hidden = false;
+      formMessage.textContent = text;
+      formMessage.dataset.status = type || "info";
+    };
+    const search = async () => {
+      const current = ++requestNumber;
+      if (results) results.innerHTML = '<div class="player-empty">Searching player database…</div>';
+      const params = new URLSearchParams();
+      const query = searchInput?.value.trim() || "";
+      const team = teamFilter?.value || "";
+      if (query) params.set("q",query);
+      if (team) params.set("team",team);
+      try {
+        const data = await api("/api/commissioner/players" + (params.size ? "?" + params.toString() : ""));
+        if (current !== requestNumber) return;
+        if (count) count.textContent = data.total + " PLAYERS";
+        const players = data.players || [];
+        if (!results) return;
+        results.innerHTML = players.length ? players.map(player =>
+          '<div class="player-row"><div><div class="player-name">' + esc(player.display_name) + '</div>' +
+          '<div class="player-meta">' + esc(player.team_name) + ' · ' + esc(player.position || "Position not set") +
+          (player.jersey_number !== null && player.jersey_number !== "" ? ' · #' + esc(player.jersey_number) : '') + '</div></div>' +
+          '<span class="player-source">' + (String(player.id).startsWith("manual:") ? "MANUAL" : "IMPORTED") + '</span></div>'
+        ).join("") : '<div class="player-empty">' + (query || team ? "No matching players found." : "No players have been added yet. Use ADD NEW PLAYER to create the first record.") + '</div>';
+        if (data.total > players.length) {
+          results.insertAdjacentHTML("beforeend",'<div class="player-empty">Showing the first ' + players.length + ' of ' + data.total + ' matches. Refine your search to narrow the list.</div>');
+        }
+      } catch (error) {
+        if (current === requestNumber && results) results.innerHTML = '<div class="player-empty">Could not load players: ' + esc(error.message) + '</div>';
+      }
+    };
+
+    if (searchInput) searchInput.addEventListener("input",() => {
+      clearTimeout(debounce);
+      debounce = setTimeout(search,220);
+    });
+    if (teamFilter) teamFilter.addEventListener("change",search);
+    if (addButton && addForm) addButton.addEventListener("click",() => {
+      addForm.hidden = !addForm.hidden;
+      if (!addForm.hidden) $("#newPlayerName")?.focus();
+    });
+    if (cancelButton && addForm) cancelButton.addEventListener("click",() => {
+      addForm.reset();
+      addForm.hidden = true;
+      if (formMessage) formMessage.hidden = true;
+    });
+    if (addForm) addForm.addEventListener("submit",async event => {
+      event.preventDefault();
+      const payload = {
+        displayName:$("#newPlayerName")?.value || "",
+        teamId:$("#newPlayerTeam")?.value || "",
+        position:$("#newPlayerPosition")?.value || "",
+        jerseyNumber:$("#newPlayerNumber")?.value || ""
+      };
+      if (saveButton) { saveButton.disabled = true; saveButton.textContent = "SAVING…"; }
+      try {
+        const data = await api("/api/commissioner/players",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify(payload)
+        });
+        showFormMessage(data.message || "Player added.", "success");
+        addForm.reset();
+        await search();
+      } catch (error) {
+        showFormMessage(error.message,"error");
+      } finally {
+        if (saveButton) { saveButton.disabled = false; saveButton.textContent = "SAVE PLAYER"; }
+      }
+    });
+    search();
+  }
+
   async function loadCommissioner() {
     const form = $("#importForm");
     if (!form) return;
@@ -251,6 +341,8 @@
     };
     try { await update(); }
     catch (error) { say("Dashboard data could not load: " + error.message,"error"); }
+
+    initPlayerManagement();
 
     if (input) input.addEventListener("change", () => {
       const file = input.files?.[0];

@@ -40,6 +40,20 @@ input[type=file]{max-width:100%;font-size:11px;color:#bbb}
 .item:first-child{border-top:0}.status{color:#aaa;font-size:10px;text-transform:uppercase;letter-spacing:.7px;text-align:right}
 .item small{font-size:10px}.rules{padding-left:17px;color:#aaa;font-size:12px}.rules li{margin:8px 0}
 footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px}
+
+.player-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.55fr) auto;gap:9px;align-items:end;margin-bottom:13px}
+.field{display:grid;gap:6px}.field label{font-size:10px;color:#aaa;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+.field input,.field select,.player-tools input,.player-tools select{width:100%;min-width:0;background:#080808;color:#fff;border:1px solid #4a4a4a;padding:11px 12px;border-radius:2px}
+.secondary{border:1px solid #555;background:#171717;color:#eee;padding:11px 13px;font-size:10px;font-weight:900;letter-spacing:.8px;cursor:pointer;white-space:nowrap}
+.secondary:hover{border-color:#aaa}.player-form{border:1px solid #393939;background:#0b0b0b;padding:13px;margin:12px 0}
+.player-form-grid{display:grid;grid-template-columns:1.3fr 1fr .7fr .55fr;gap:9px}
+.player-actions{display:flex;gap:9px;margin-top:11px}.player-actions .primary{margin:0;max-width:230px}
+.player-results{max-height:430px;overflow:auto}.player-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid #292929}
+.player-name{font-size:13px;font-weight:900}.player-meta{font-size:10px;color:#999;margin-top:3px}
+.player-source{border:1px solid #444;color:#aaa;padding:3px 6px;font-size:8px;font-weight:900;letter-spacing:.8px}
+.player-empty{padding:20px 8px;text-align:center;color:#999;font-size:12px}
+@media(max-width:760px){.player-tools{grid-template-columns:1fr 1fr}.player-tools .secondary{grid-column:1/-1}.player-form-grid{grid-template-columns:1fr 1fr}.player-actions{flex-direction:column}.player-actions .primary{max-width:none}}
+
 @media(max-width:760px){.metrics{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.head{min-height:64px}.metric{padding:13px}.metric strong{font-size:22px}.brand{font-size:11px}.head-link,.logout{padding:8px 9px;font-size:9px}}
 </style>
 </head>
@@ -64,6 +78,45 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px
 </div>
 <div class="layout">
 <div>
+<section class="panel" id="playerManagement">
+<div class="panel-head"><h2>Player database</h2><span class="tag" id="playerCount">LOADING</span></div>
+<div class="player-tools">
+<div class="field"><label for="playerSearch">Search players</label><input id="playerSearch" type="search" placeholder="Search by player name…" autocomplete="off"></div>
+<div class="field"><label for="playerTeamFilter">Filter team</label><select id="playerTeamFilter">
+<option value="">All ABL teams</option>
+<option value="atlanta-hawks">Atlanta Hawks</option><option value="boston-celtics">Boston Celtics</option>
+<option value="chicago-bulls">Chicago Bulls</option><option value="cleveland-cavaliers">Cleveland Cavaliers</option>
+<option value="dallas-mavericks">Dallas Mavericks</option><option value="denver-nuggets">Denver Nuggets</option>
+<option value="golden-state-warriors">Golden State Warriors</option><option value="houston-rockets">Houston Rockets</option>
+<option value="indiana-pacers">Indiana Pacers</option><option value="los-angeles-lakers">Los Angeles Lakers</option>
+<option value="miami-heat">Miami Heat</option><option value="minnesota-timberwolves">Minnesota Timberwolves</option>
+<option value="new-york-knicks">New York Knicks</option><option value="orlando-magic">Orlando Magic</option>
+<option value="philadelphia-76ers">Philadelphia 76ers</option><option value="phoenix-suns">Phoenix Suns</option>
+</select></div>
+<button class="secondary" id="toggleAddPlayer" type="button">+ ADD NEW PLAYER</button>
+</div>
+<form id="addPlayerForm" class="player-form" hidden>
+<div class="player-form-grid">
+<div class="field"><label for="newPlayerName">Player name *</label><input id="newPlayerName" name="displayName" type="text" maxlength="80" placeholder="Full name" required></div>
+<div class="field"><label for="newPlayerTeam">Team *</label><select id="newPlayerTeam" name="teamId" required>
+<option value="">Select team</option>
+<option value="atlanta-hawks">Atlanta Hawks</option><option value="boston-celtics">Boston Celtics</option>
+<option value="chicago-bulls">Chicago Bulls</option><option value="cleveland-cavaliers">Cleveland Cavaliers</option>
+<option value="dallas-mavericks">Dallas Mavericks</option><option value="denver-nuggets">Denver Nuggets</option>
+<option value="golden-state-warriors">Golden State Warriors</option><option value="houston-rockets">Houston Rockets</option>
+<option value="indiana-pacers">Indiana Pacers</option><option value="los-angeles-lakers">Los Angeles Lakers</option>
+<option value="miami-heat">Miami Heat</option><option value="minnesota-timberwolves">Minnesota Timberwolves</option>
+<option value="new-york-knicks">New York Knicks</option><option value="orlando-magic">Orlando Magic</option>
+<option value="philadelphia-76ers">Philadelphia 76ers</option><option value="phoenix-suns">Phoenix Suns</option>
+</select></div>
+<div class="field"><label for="newPlayerPosition">Position</label><select id="newPlayerPosition" name="position"><option value="">—</option><option>PG</option><option>SG</option><option>SF</option><option>PF</option><option>C</option><option>G</option><option>F</option></select></div>
+<div class="field"><label for="newPlayerNumber">Jersey #</label><input id="newPlayerNumber" name="jerseyNumber" type="number" min="0" max="99" step="1" placeholder="—"></div>
+</div>
+<div class="player-actions"><button class="primary" id="saveNewPlayer" type="submit">SAVE PLAYER</button><button class="secondary" id="cancelAddPlayer" type="button">CANCEL</button></div>
+<div id="playerFormMessage" class="message" role="status" aria-live="polite" hidden></div>
+</form>
+<div id="playerResults" class="player-results" aria-live="polite"><div class="player-empty">Loading player records…</div></div>
+</section>
 <section class="panel">
 <div class="panel-head"><h2>Hoop Land season importer</h2><span class="tag">Automatic publishing</span></div>
 <form id="importForm">
