@@ -167,7 +167,7 @@ function playerStatObject(player) {
 
   const sourceId = firstValue(source, ["pid", "playerId", "playerID", "id"]);
   return {
-    playerId: sourceId !== null ? String(sourceId) : normalize(name),
+    playerId: sourceId !== null ? String(sourceId) : null,
     name,
     minutes, points, rebounds, assists, steals, blocks, turnovers,
     fgm, fga, tpm, tpa, ftm, fta, doubleDouble, tripleDouble
@@ -182,10 +182,11 @@ function statsForGame(object, homeId, awayId, maps) {
     for (const player of players) {
       const parsed = playerStatObject(player);
       if (!parsed) continue;
-      const key = teamId + ":" + parsed.playerId;
+      const playerId = parsed.playerId || teamId + ":" + normalize(parsed.name);
+      const key = teamId + ":" + playerId;
       if (seen.has(key)) continue;
       seen.add(key);
-      rows.push({ ...parsed, teamId });
+      rows.push({ ...parsed, playerId, teamId });
     }
   };
 
@@ -215,10 +216,11 @@ function statsForGame(object, homeId, awayId, maps) {
         (player?.home === true ? homeId : player?.away === true ? awayId : null);
       const parsed = playerStatObject(player);
       if (!parsed || !teamId) continue;
-      const rowKey = teamId + ":" + parsed.playerId;
+      const playerId = parsed.playerId || teamId + ":" + normalize(parsed.name);
+      const rowKey = teamId + ":" + playerId;
       if (!seen.has(rowKey)) {
         seen.add(rowKey);
-        rows.push({ ...parsed, teamId });
+        rows.push({ ...parsed, playerId, teamId });
       }
     }
   }
@@ -371,7 +373,7 @@ function findSeasonDay(root, games) {
 
 export async function parseHoopLandUpload(bytes, filename) {
   if (!(bytes instanceof Uint8Array)) bytes = new Uint8Array(bytes);
-  if (bytes.byteLength < 2 || bytes.byteLength > 15 * 1024 * 1024) {
+  if (bytes.byteLength < 2 || bytes.byteLength > 25 * 1024 * 1024) {
     throw new Error("The upload must be a file between 2 bytes and 15 MB.");
   }
   const fileHash = await sha256Hex(bytes);
