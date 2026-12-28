@@ -10,8 +10,15 @@
       "/commissioner.html",
       "/commissioner-login",
       "/commissioner-logout",
-      "/api/commissioner",
-      "/api/commissioner/*"
+      "/api/*"
     ]
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "abl-hub-db",
+      "database_id": "0f80927d-50c7-41f9-befb-a37fa53cffbc",
+      "migrations_dir": "migrations"
+    }
+  ]
 }
