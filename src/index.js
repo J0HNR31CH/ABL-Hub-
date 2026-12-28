@@ -261,7 +261,7 @@ async function publicApi(request, env, url) {
     const rows = await env.DB.prepare(`SELECT g.*,h.name AS home_name,h.abbr AS home_abbr,h.logo_code AS home_logo,
       a.name AS away_name,a.abbr AS away_abbr,a.logo_code AS away_logo
       FROM games g JOIN teams h ON h.id=g.home_team_id JOIN teams a ON a.id=g.away_team_id
-      ORDER BY g.game_day DESC,g.id DESC LIMIT 300`).all();
+      ORDER BY CASE WHEN g.status='scheduled' THEN 0 ELSE 1 END,g.game_day ASC,g.id DESC LIMIT 500`).all();
     return json({games:rows.results||[]});
   }
   if (path === "/api/public/stats") {
@@ -349,7 +349,7 @@ async function importSeasonFile(request, env) {
       (import_hash,game_id,source_game_id,season_key,game_day,game_date,home_team_id,away_team_id,home_score,away_score,status,source_hash)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).bind(
         parsed.fileHash,game.id,game.sourceId,parsed.seasonKey,game.day,game.date,
-        game.homeTeamId,game.awayTeamId,game.homeScore,game.awayScore,"final",game.sourceHash
+        game.homeTeamId,game.awayTeamId,game.homeScore,game.awayScore,game.status,game.sourceHash
       ));
     for (const player of game.stats) {
       staged.push(env.DB.prepare(`INSERT INTO import_stage_stats
@@ -377,7 +377,7 @@ async function importSeasonFile(request, env) {
         game_day=excluded.game_day,game_date=excluded.game_date,home_team_id=excluded.home_team_id,
         away_team_id=excluded.away_team_id,home_score=excluded.home_score,away_score=excluded.away_score,
         status=excluded.status,source_hash=excluded.source_hash,updated_at=excluded.updated_at`).bind(now,parsed.fileHash),
-      env.DB.prepare("DELETE FROM player_game_stats WHERE game_id IN (SELECT game_id FROM import_stage_games WHERE import_hash=?)").bind(parsed.fileHash),
+      env.DB.prepare("DELETE FROM player_game_stats WHERE game_id IN (SELECT DISTINCT game_id FROM import_stage_stats WHERE import_hash=?)").bind(parsed.fileHash),
       env.DB.prepare(`INSERT INTO player_game_stats(game_id,player_id,player_name,team_id,minutes,points,rebounds,assists,steals,blocks,turnovers,fouls,fgm,fga,tpm,tpa,ftm,fta,double_double,triple_double)
         SELECT game_id,player_id,player_name,team_id,minutes,points,rebounds,assists,steals,blocks,turnovers,fouls,fgm,fga,tpm,tpa,ftm,fta,double_double,triple_double
         FROM import_stage_stats WHERE import_hash=?`).bind(parsed.fileHash)
