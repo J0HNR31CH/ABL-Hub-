@@ -49,7 +49,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px
 .player-form-grid{display:grid;grid-template-columns:1.3fr 1fr .7fr .55fr;gap:9px}
 .player-actions{display:flex;gap:9px;margin-top:11px}.player-actions .primary{margin:0;max-width:230px}
 .player-results{max-height:430px;overflow:auto}.player-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.7fr);gap:12px;align-items:center;padding:11px 0;border-top:1px solid #292929}
-.player-transfer{display:flex;align-items:center;gap:6px;min-width:0}.player-transfer select{width:100%;min-width:0;background:#080808;color:#fff;border:1px solid #4a4a4a;padding:9px 7px;font:11px Arial,sans-serif}.player-transfer .secondary{padding:9px 8px}.player-source{display:inline-block;margin-top:5px}
+.player-transfer{display:flex;align-items:center;gap:6px;min-width:0}.player-transfer select{width:100%;min-width:0;background:#080808;color:#fff;border:1px solid #4a4a4a;padding:9px 7px;font:11px Arial,sans-serif}.player-transfer .secondary{padding:9px 8px}.player-source{display:inline-block;margin-top:5px}.danger{border:1px solid #75413b;background:#241311;color:#ffc1b9;padding:9px 8px;font-size:10px;font-weight:900;letter-spacing:.8px;cursor:pointer;white-space:nowrap}.danger:hover{border-color:#c06a5e}.danger:disabled{opacity:.5;cursor:wait}
 @media(max-width:560px){.player-row{grid-template-columns:1fr;gap:8px}.player-transfer select{flex:1}}
 .player-name{font-size:13px;font-weight:900}.player-meta{font-size:10px;color:#999;margin-top:3px}
 .player-source{border:1px solid #444;color:#aaa;padding:3px 6px;font-size:8px;font-weight:900;letter-spacing:.8px}
@@ -75,7 +75,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px
 <div class="live-status" id="importStatus">COMMISSIONER TOOLS · LIVE</div>
 </div></section>
 <main class="wrap">
-<div class="notice"><strong>SEASON IMPORTS LOCKED</strong>Player search and manual player registration are available to the Commissioner. Season-file publishing remains locked until the importer is verified against a real ABL Hoop Land save. This prevents unverified data from being published.</div>
+<div class="notice"><strong>SEASON IMPORTS LOCKED</strong>Player search, manual player registration, team assignment and removal of manually added players are available to the Commissioner. Imported Hoop Land players are protected from manual deletion. Season-file publishing remains locked until the importer is verified against a real ABL Hoop Land save.</div>
 <div class="metrics">
 <div class="metric"><span>ABL franchises</span><strong>16</strong></div>
 <div class="metric"><span>Games published</span><strong id="publishedGames">—</strong></div>
