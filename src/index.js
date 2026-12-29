@@ -258,8 +258,8 @@ async function publicApi(request, env, url) {
     if (query.length < 2) return json({players:[],total:0});
     const like = "%" + query + "%";
     const rows = await env.DB.prepare(`SELECT p.id,p.team_id,p.display_name,p.position,p.jersey_number,p.image_data,
-      t.name AS team_name,t.abbr AS team_abbr
-      FROM players p JOIN teams t ON t.id=p.team_id
+      COALESCE(t.name,'Free Agent') AS team_name,t.abbr AS team_abbr
+      FROM players p LEFT JOIN teams t ON t.id=p.team_id
       WHERE p.display_name LIKE ? COLLATE NOCASE OR COALESCE(p.first_name,'') LIKE ? COLLATE NOCASE
         OR COALESCE(p.last_name,'') LIKE ? COLLATE NOCASE
       ORDER BY p.display_name COLLATE NOCASE LIMIT 20`).bind(like,like,like).all();
@@ -451,15 +451,17 @@ async function listCommissionerPlayers(db, url) {
     where.push("(p.display_name LIKE ? COLLATE NOCASE OR COALESCE(p.first_name,'') LIKE ? COLLATE NOCASE OR COALESCE(p.last_name,'') LIKE ? COLLATE NOCASE)");
     values.push(like,like,like);
   }
-  if (teamId) {
+  if (teamId === "free-agent") {
+    where.push("p.team_id IS NULL");
+  } else if (teamId) {
     where.push("p.team_id=?");
     values.push(teamId);
   }
   const filter = where.join(" AND ");
   const [rows,count] = await Promise.all([
     db.prepare(`SELECT p.id,p.team_id,p.display_name,p.first_name,p.last_name,p.position,p.jersey_number,p.image_data,p.updated_at,
-      t.name AS team_name,t.abbr AS team_abbr
-      FROM players p JOIN teams t ON t.id=p.team_id
+      COALESCE(t.name,'Free Agent') AS team_name,t.abbr AS team_abbr
+      FROM players p LEFT JOIN teams t ON t.id=p.team_id
       WHERE ${filter} ORDER BY p.display_name COLLATE NOCASE LIMIT 100`).bind(...values).all(),
     db.prepare(`SELECT COUNT(*) AS count FROM players p WHERE ${filter}`).bind(...values).first()
   ]);
@@ -475,7 +477,8 @@ async function createCommissionerPlayer(request, db, url) {
   try { body = await request.json(); }
   catch { return json({error:"The player details could not be read."},400); }
   const displayName = String(body.displayName || body.name || "").trim().replace(/\s+/g," ");
-  const teamId = String(body.teamId || "").trim();
+  const requestedTeam = String(body.teamId ?? "").trim();
+  const teamId = requestedTeam === "free-agent" ? null : requestedTeam;
   const position = String(body.position || "").trim().toUpperCase();
   const jerseyNumber = String(body.jerseyNumber ?? "").trim();
   const imageData = String(body.imageData || "").trim();
@@ -486,16 +489,16 @@ async function createCommissionerPlayer(request, db, url) {
     return json({error:"Player photos must be JPG, PNG or WebP and no larger than the resized photo limit."},400);
   }
   if (!displayName || displayName.length > 80) return json({error:"Enter a player name between 1 and 80 characters."},400);
-  if (!teamId || teamId.length > 80) return json({error:"Select an ABL team."},400);
+  if (!requestedTeam || (teamId && teamId.length > 80)) return json({error:"Select an ABL team or Free Agent."},400);
   if (position.length > 12) return json({error:"Position must be 12 characters or fewer."},400);
   if (jerseyNumber && (!/^\d{1,2}$/.test(jerseyNumber) || Number(jerseyNumber)>99)) {
     return json({error:"Jersey number must be between 0 and 99."},400);
   }
-  const team = await db.prepare("SELECT id,name,abbr FROM teams WHERE id=?").bind(teamId).first();
-  if (!team) return json({error:"That team is not one of the 16 ABL franchises."},400);
-  const duplicate = await db.prepare("SELECT id,display_name FROM players WHERE team_id=? AND LOWER(TRIM(display_name))=LOWER(TRIM(?)) LIMIT 1")
+  const team = teamId ? await db.prepare("SELECT id,name,abbr FROM teams WHERE id=?").bind(teamId).first() : null;
+  if (teamId && !team) return json({error:"That team is not one of the 16 ABL franchises."},400);
+  const duplicate = await db.prepare("SELECT id,display_name FROM players WHERE team_id IS ? AND LOWER(TRIM(display_name))=LOWER(TRIM(?)) LIMIT 1")
     .bind(teamId,displayName).first();
-  if (duplicate) return json({error:"A player with that name is already registered to " + team.name + "."},409);
+  if (duplicate) return json({error:"A player with that name is already registered to " + (team?.name || "Free Agent") + "."},409);
   const parts = displayName.split(/\s+/);
   const firstName = String(body.firstName || parts.shift() || "").trim().slice(0,40);
   const lastName = String(body.lastName || parts.join(" ")).trim().slice(0,40);
@@ -505,10 +508,39 @@ async function createCommissionerPlayer(request, db, url) {
     VALUES(?,?,?,?,?,?,?,?,?)`).bind(id,teamId,displayName,firstName,lastName,position||null,jerseyNumber||null,imageData||null,now).run();
   return json({message:"Player added to the ABL player database.",player:{
     id,team_id:teamId,display_name:displayName,first_name:firstName,last_name:lastName,
-    position:position||null,jersey_number:jerseyNumber||null,image_data:imageData||null,team_name:team.name,team_abbr:team.abbr,updated_at:now
+    position:position||null,jersey_number:jerseyNumber||null,image_data:imageData||null,
+    team_name:team?.name || "Free Agent",team_abbr:team?.abbr || null,updated_at:now
   }},201);
 }
 
+async function updateCommissionerPlayerTeam(request, db, url) {
+  if (request.headers.get("Origin") !== url.origin) return json({error:"Forbidden."},403);
+  if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) {
+    return json({error:"Send the player update as JSON."},415);
+  }
+  let body;
+  try { body = await request.json(); }
+  catch { return json({error:"The player update could not be read."},400); }
+  const id = String(body.id || "").trim();
+  const requestedTeam = String(body.teamId ?? "").trim();
+  const teamId = requestedTeam === "free-agent" ? null : requestedTeam;
+  if (!id || id.length > 160) return json({error:"Choose a valid player record."},400);
+  if (!requestedTeam || (teamId && teamId.length > 80)) return json({error:"Select an ABL team or Free Agent."},400);
+  const player = await db.prepare("SELECT id,display_name FROM players WHERE id=?").bind(id).first();
+  if (!player) return json({error:"That player could not be found. Refresh the player list and try again."},404);
+  const team = teamId ? await db.prepare("SELECT id,name,abbr FROM teams WHERE id=?").bind(teamId).first() : null;
+  if (teamId && !team) return json({error:"That team is not one of the 16 ABL franchises."},400);
+  const duplicate = await db.prepare(`SELECT id FROM players
+    WHERE id<>? AND team_id IS ? AND LOWER(TRIM(display_name))=LOWER(TRIM(?)) LIMIT 1`)
+    .bind(id,teamId,player.display_name).first();
+  if (duplicate) return json({error:"Another player with that name is already registered to " + (team?.name || "Free Agent") + "."},409);
+  const now = new Date().toISOString();
+  await db.prepare("UPDATE players SET team_id=?,updated_at=? WHERE id=?").bind(teamId,now,id).run();
+  return json({message:player.display_name + " is now assigned to " + (team?.name || "Free Agent") + ".",player:{
+    id,team_id:teamId,display_name:player.display_name,team_name:team?.name || "Free Agent",
+    team_abbr:team?.abbr || null,updated_at:now
+  }});
+}
 async function handleCommissionerApi(request, env, url) {
   if (!env.DB) return json({error:"League database is not configured."},503);
   if (url.pathname === "/api/commissioner/status" && request.method === "GET") {
@@ -520,6 +552,9 @@ async function handleCommissionerApi(request, env, url) {
   }
   if (url.pathname === "/api/commissioner/players" && request.method === "POST") {
     return createCommissionerPlayer(request,env.DB,url);
+  }
+  if (url.pathname === "/api/commissioner/players" && request.method === "PUT") {
+    return updateCommissionerPlayerTeam(request,env.DB,url);
   }
   if (url.pathname === "/api/commissioner/imports" && request.method === "GET") {
     const rows = await env.DB.prepare("SELECT * FROM imports ORDER BY id DESC LIMIT 50").all();
