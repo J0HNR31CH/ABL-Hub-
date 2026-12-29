@@ -320,7 +320,9 @@
             (player.jersey_number !== null && player.jersey_number !== "" ? ' · #' + esc(player.jersey_number) : '') +
             '</div><span class="player-source">' + source + '</span></div></div>' +
             '<div class="player-transfer"><select class="player-team-select" aria-label="New team for ' + esc(player.display_name) + '">' +
-            optionsFor(selectedTeam) + '</select><button class="secondary" type="button" data-transfer-player="' + esc(player.id) + '">SAVE TEAM</button></div></div>';
+            optionsFor(selectedTeam) + '</select><button class="secondary" type="button" data-transfer-player="' + esc(player.id) + '">SAVE TEAM</button>' +
+            (source === "MANUAL" ? '<button class="danger" type="button" data-delete-player="' + esc(player.id) + '">DELETE</button>' : '') +
+            '</div></div>';
         }).join("") : '<div class="player-empty">' + (query || team ? "No matching players found." : "No players have been added yet. Use ADD NEW PLAYER to create the first record.") + '</div>';
         if (data.total > players.length) {
           results.insertAdjacentHTML("beforeend",'<div class="player-empty">Showing the first ' + players.length + ' of ' + data.total + ' matches. Refine your search to narrow the list.</div>');
@@ -336,6 +338,25 @@
     });
     if (teamFilter) teamFilter.addEventListener("change",search);
     if (results) results.addEventListener("click",async event => {
+      const deleteButton = event.target.closest("[data-delete-player]");
+      if (deleteButton) {
+        const playerId = deleteButton.dataset.deletePlayer;
+        const row = deleteButton.closest(".player-row");
+        const playerName = row?.querySelector(".player-name")?.textContent || "this manually added player";
+        if (!playerId || !window.confirm('Delete "' + playerName + '" from the ABL player database? This cannot be undone.')) return;
+        deleteButton.disabled = true;
+        deleteButton.textContent = "DELETING…";
+        try {
+          const data = await api("/api/commissioner/players?id=" + encodeURIComponent(playerId),{method:"DELETE"});
+          showManagementMessage(data.message || "Player deleted.","success");
+          await search();
+        } catch (error) {
+          showManagementMessage(error.message,"error");
+          deleteButton.disabled = false;
+          deleteButton.textContent = "DELETE";
+        }
+        return;
+      }
       const button = event.target.closest("[data-transfer-player]");
       if (!button) return;
       const row = button.closest(".player-row");
