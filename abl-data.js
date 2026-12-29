@@ -258,11 +258,26 @@
     const results = $("#playerResults");
     const count = $("#playerCount");
     const formMessage = $("#playerFormMessage");
+    const managementMessage = $("#playerManagementMessage");
     const saveButton = $("#saveNewPlayer");
     const imageInput = $("#newPlayerImage");
     const imagePreview = $("#newPlayerImagePreview");
     const imagePreviewImg = $("#newPlayerImagePreviewImg");
     const imagePreviewText = $("#newPlayerImagePreviewText");
+    const transferTeams = [
+      ["free-agent","Free Agent"],
+      ["atlanta-hawks","Atlanta Hawks"],["boston-celtics","Boston Celtics"],
+      ["chicago-bulls","Chicago Bulls"],["cleveland-cavaliers","Cleveland Cavaliers"],
+      ["dallas-mavericks","Dallas Mavericks"],["denver-nuggets","Denver Nuggets"],
+      ["golden-state-warriors","Golden State Warriors"],["houston-rockets","Houston Rockets"],
+      ["indiana-pacers","Indiana Pacers"],["los-angeles-lakers","Los Angeles Lakers"],
+      ["miami-heat","Miami Heat"],["minnesota-timberwolves","Minnesota Timberwolves"],
+      ["new-york-knicks","New York Knicks"],["orlando-magic","Orlando Magic"],
+      ["philadelphia-76ers","Philadelphia 76ers"],["phoenix-suns","Phoenix Suns"]
+    ];
+    const optionsFor = selected => transferTeams.map(([value,label]) =>
+      '<option value="' + esc(value) + '"' + (selected === value ? " selected" : "") + ">" + esc(label) + "</option>"
+    ).join("");
     let preparedImageData = "";
     let imageReady = Promise.resolve("");
     let requestNumber = 0;
@@ -273,6 +288,12 @@
       formMessage.hidden = false;
       formMessage.textContent = text;
       formMessage.dataset.status = type || "info";
+    };
+    const showManagementMessage = (text,type) => {
+      if (!managementMessage) return;
+      managementMessage.hidden = false;
+      managementMessage.textContent = text;
+      managementMessage.dataset.status = type || "info";
     };
     const search = async () => {
       const current = ++requestNumber;
@@ -288,15 +309,19 @@
         if (count) count.textContent = data.total + " PLAYERS";
         const players = data.players || [];
         if (!results) return;
-        results.innerHTML = players.length ? players.map(player =>
-          '<div class="player-row"><div class="player-row-main">' +
-          (player.image_data ? '<img class="player-avatar" src="' + esc(player.image_data) + '" alt="" loading="lazy">' :
-            '<span class="player-avatar-fallback">' + esc((player.display_name || "?").slice(0,1).toUpperCase()) + '</span>') +
-          '<div class="player-text"><div class="player-name">' + esc(player.display_name) + '</div>' +
-          '<div class="player-meta">' + esc(player.team_name) + ' · ' + esc(player.position || "Position not set") +
-          (player.jersey_number !== null && player.jersey_number !== "" ? ' · #' + esc(player.jersey_number) : '') + '</div></div></div>' +
-          '<span class="player-source">' + (String(player.id).startsWith("manual:") ? "MANUAL" : "IMPORTED") + '</span></div>'
-        ).join("") : '<div class="player-empty">' + (query || team ? "No matching players found." : "No players have been added yet. Use ADD NEW PLAYER to create the first record.") + '</div>';
+        results.innerHTML = players.length ? players.map(player => {
+          const selectedTeam = player.team_id || "free-agent";
+          const source = String(player.id).startsWith("manual:") ? "MANUAL" : "IMPORTED";
+          return '<div class="player-row"><div class="player-row-main">' +
+            (player.image_data ? '<img class="player-avatar" src="' + esc(player.image_data) + '" alt="" loading="lazy">' :
+              '<span class="player-avatar-fallback">' + esc((player.display_name || "?").slice(0,1).toUpperCase()) + '</span>') +
+            '<div class="player-text"><div class="player-name">' + esc(player.display_name) + '</div>' +
+            '<div class="player-meta">' + esc(player.team_name || "Free Agent") + ' · ' + esc(player.position || "Position not set") +
+            (player.jersey_number !== null && player.jersey_number !== "" ? ' · #' + esc(player.jersey_number) : '') +
+            '</div><span class="player-source">' + source + '</span></div></div>' +
+            '<div class="player-transfer"><select class="player-team-select" aria-label="New team for ' + esc(player.display_name) + '">' +
+            optionsFor(selectedTeam) + '</select><button class="secondary" type="button" data-transfer-player="' + esc(player.id) + '">SAVE TEAM</button></div></div>';
+        }).join("") : '<div class="player-empty">' + (query || team ? "No matching players found." : "No players have been added yet. Use ADD NEW PLAYER to create the first record.") + '</div>';
         if (data.total > players.length) {
           results.insertAdjacentHTML("beforeend",'<div class="player-empty">Showing the first ' + players.length + ' of ' + data.total + ' matches. Refine your search to narrow the list.</div>');
         }
@@ -310,6 +335,30 @@
       debounce = setTimeout(search,220);
     });
     if (teamFilter) teamFilter.addEventListener("change",search);
+    if (results) results.addEventListener("click",async event => {
+      const button = event.target.closest("[data-transfer-player]");
+      if (!button) return;
+      const row = button.closest(".player-row");
+      const select = row?.querySelector(".player-team-select");
+      const playerId = button.dataset.transferPlayer;
+      if (!playerId || !select) return;
+      button.disabled = true;
+      button.textContent = "SAVING…";
+      try {
+        const data = await api("/api/commissioner/players",{
+          method:"PUT",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({id:playerId,teamId:select.value})
+        });
+        showManagementMessage(data.message || "Player team updated.","success");
+        await search();
+      } catch (error) {
+        showManagementMessage(error.message,"error");
+      } finally {
+        button.disabled = false;
+        button.textContent = "SAVE TEAM";
+      }
+    });
     if (addButton && addForm) addButton.addEventListener("click",() => {
       addForm.hidden = !addForm.hidden;
       if (!addForm.hidden) $("#newPlayerName")?.focus();
@@ -367,7 +416,6 @@
     });
     search();
   }
-
   async function loadCommissioner() {
     const form = $("#importForm");
     if (!form) return;
@@ -474,13 +522,17 @@
           const data = await api("/api/public/players?q="+encodeURIComponent(query));
           if (current !== request) return;
           const players = data.players || [];
-          results.innerHTML = players.length ? players.map(player=>
-            '<a class="abl-player-result" href="team.html?team='+encodeURIComponent(player.team_name)+'#roster">'+
-            (player.image_data ? '<img src="'+esc(player.image_data)+'" alt="" loading="lazy">' :
-              '<span class="fallback">'+esc((player.display_name||"?").slice(0,1).toUpperCase())+'</span>')+
-            '<span><b>'+esc(player.display_name)+'</b><small>'+esc(player.team_name)+' · '+esc(player.position||"Position not set")+
-            (player.jersey_number!==null && player.jersey_number!=="" ? ' · #'+esc(player.jersey_number) : '')+'</small></span></a>'
-          ).join("") : '<div class="abl-player-empty">No matching players found.</div>';
+          results.innerHTML = players.length ? players.map(player=>{
+            const opening = player.team_id
+              ? '<a class="abl-player-result" href="team.html?team='+encodeURIComponent(player.team_name)+'#roster">'
+              : '<div class="abl-player-result">';
+            const closing = player.team_id ? '</a>' : '</div>';
+            return opening+
+              (player.image_data ? '<img src="'+esc(player.image_data)+'" alt="" loading="lazy">' :
+                '<span class="fallback">'+esc((player.display_name||"?").slice(0,1).toUpperCase())+'</span>')+
+              '<span><b>'+esc(player.display_name)+'</b><small>'+esc(player.team_name||"Free Agent")+' · '+esc(player.position||"Position not set")+
+              (player.jersey_number!==null && player.jersey_number!=="" ? ' · #'+esc(player.jersey_number) : '')+'</small></span>'+closing;
+          }).join("") : '<div class="abl-player-empty">No matching players found.</div>';
         } catch(error) {
           if(current===request) results.innerHTML='<div class="abl-player-empty">Search unavailable. Please try again.</div>';
         }
