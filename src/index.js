@@ -541,6 +541,25 @@ async function updateCommissionerPlayerTeam(request, db, url) {
     team_abbr:team?.abbr || null,updated_at:now
   }});
 }
+async function deleteCommissionerPlayer(db, url) {
+  const id = (url.searchParams.get("id") || "").trim();
+  if (!id || id.length > 160) return json({error:"Choose a valid player record."},400);
+  if (!id.startsWith("manual:")) {
+    return json({error:"Only players manually added in the Commissioner Console can be deleted here. Imported Hoop Land players are protected."},403);
+  }
+  const player = await db.prepare("SELECT id,display_name FROM players WHERE id=?").bind(id).first();
+  if (!player) return json({error:"That player no longer exists. Refresh the player list."},404);
+  const stats = await db.prepare("SELECT COUNT(*) AS count FROM player_game_stats WHERE player_id=?").bind(id).first();
+  if (Number(stats?.count || 0) > 0) {
+    return json({error:"This player has game statistics attached. The record was not deleted so historical stats are preserved."},409);
+  }
+  const result = await db.prepare("DELETE FROM players WHERE id=? AND id LIKE 'manual:%'").bind(id).run();
+  if (Number(result?.meta?.changes || 0) !== 1) {
+    return json({error:"The player could not be deleted. Refresh the player list and try again."},409);
+  }
+  return json({message:player.display_name + " was deleted from the ABL player database."});
+}
+
 async function handleCommissionerApi(request, env, url) {
   if (!env.DB) return json({error:"League database is not configured."},503);
   if (url.pathname === "/api/commissioner/status" && request.method === "GET") {
@@ -555,6 +574,10 @@ async function handleCommissionerApi(request, env, url) {
   }
   if (url.pathname === "/api/commissioner/players" && request.method === "PUT") {
     return updateCommissionerPlayerTeam(request,env.DB,url);
+  }
+  if (url.pathname === "/api/commissioner/players" && request.method === "DELETE") {
+    if (request.headers.get("Origin") !== url.origin) return json({error:"Forbidden."},403);
+    return deleteCommissionerPlayer(env.DB,url);
   }
   if (url.pathname === "/api/commissioner/imports" && request.method === "GET") {
     const rows = await env.DB.prepare("SELECT * FROM imports ORDER BY id DESC LIMIT 50").all();
