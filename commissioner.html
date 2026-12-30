@@ -75,7 +75,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px
 <div class="live-status" id="importStatus">COMMISSIONER TOOLS · LIVE</div>
 </div></section>
 <main class="wrap">
-<div class="notice"><strong>SEASON IMPORTS LOCKED</strong>Player records will be added and maintained through league data updates. The Commissioner can search existing players, change team assignments and remove manually added records. Imported Hoop Land players are protected from manual deletion. Season-file publishing remains locked until the importer is verified against a real ABL Hoop Land save.</div>
+<div class="notice"><strong>SEASON IMPORTS LOCKED</strong>Player search, manual player registration, team assignment and removal of manually added players are available to the Commissioner. Imported Hoop Land players are protected from manual deletion. Season-file publishing remains locked until the importer is verified against a real ABL Hoop Land save.</div>
 <div class="metrics">
 <div class="metric"><span>ABL franchises</span><strong>16</strong></div>
 <div class="metric"><span>Games published</span><strong id="publishedGames">—</strong></div>
@@ -100,9 +100,35 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:#777;font-size:10px
 <option value="new-york-knicks">New York Knicks</option><option value="orlando-magic">Orlando Magic</option>
 <option value="philadelphia-76ers">Philadelphia 76ers</option><option value="phoenix-suns">Phoenix Suns</option>
 </select></div>
-
+<button class="secondary" id="toggleAddPlayer" type="button">+ ADD NEW PLAYER</button>
 </div>
-
+<form id="addPlayerForm" class="player-form" hidden>
+<div class="player-form-grid">
+<div class="field"><label for="newPlayerName">Player name *</label><input id="newPlayerName" name="displayName" type="text" maxlength="80" placeholder="Full name" required></div>
+<div class="field"><label for="newPlayerTeam">Team / status *</label><select id="newPlayerTeam" name="teamId" required>
+<option value="">Select a team or status</option>
+<option value="free-agent">Free Agent</option>
+<option value="atlanta-hawks">Atlanta Hawks</option><option value="boston-celtics">Boston Celtics</option>
+<option value="chicago-bulls">Chicago Bulls</option><option value="cleveland-cavaliers">Cleveland Cavaliers</option>
+<option value="dallas-mavericks">Dallas Mavericks</option><option value="denver-nuggets">Denver Nuggets</option>
+<option value="golden-state-warriors">Golden State Warriors</option><option value="houston-rockets">Houston Rockets</option>
+<option value="indiana-pacers">Indiana Pacers</option><option value="los-angeles-lakers">Los Angeles Lakers</option>
+<option value="miami-heat">Miami Heat</option><option value="minnesota-timberwolves">Minnesota Timberwolves</option>
+<option value="new-york-knicks">New York Knicks</option><option value="orlando-magic">Orlando Magic</option>
+<option value="philadelphia-76ers">Philadelphia 76ers</option><option value="phoenix-suns">Phoenix Suns</option>
+</select></div>
+<div class="field"><label for="newPlayerPosition">Position</label><select id="newPlayerPosition" name="position"><option value="">—</option><option>PG</option><option>SG</option><option>SF</option><option>PF</option><option>C</option><option>G</option><option>F</option></select></div>
+<div class="field"><label for="newPlayerNumber">Jersey #</label><input id="newPlayerNumber" name="jerseyNumber" type="number" min="0" max="99" step="1" placeholder="—"></div>
+<div class="field player-photo-field">
+<label for="newPlayerImage">Player image</label>
+<input id="newPlayerImage" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+<div class="player-photo-preview" id="newPlayerImagePreview" hidden><img id="newPlayerImagePreviewImg" alt="Selected player image"><span id="newPlayerImagePreviewText">Photo ready</span></div>
+<p class="muted" style="margin:6px 0 0">Optional · Choose a JPG, PNG or WebP photo. It will be resized for the roster.</p>
+</div>
+</div>
+<div class="player-actions"><button class="primary" id="saveNewPlayer" type="submit">SAVE PLAYER</button><button class="secondary" id="cancelAddPlayer" type="button">CANCEL</button></div>
+<div id="playerFormMessage" class="message" role="status" aria-live="polite" hidden></div>
+</form>
 <div id="playerManagementMessage" class="message" role="status" aria-live="polite" hidden></div>
 <div id="playerResults" class="player-results" aria-live="polite"><div class="player-empty">Loading player records…</div></div>
 </section>
